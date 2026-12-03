@@ -13,6 +13,7 @@ using OpenKoqis.Humans.Application.Services.Errors;
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users;
 using OpenKoqis.Humans.Domain.Users.Errors;
+using OpenKoqis.Shared.Kernel.Ids;
 using static OpenKoqis.Humans.Application.UnitTests.Fixtures;
 
 namespace OpenKoqis.Humans.Application.UnitTests.Users;
@@ -35,18 +36,18 @@ public class RestoreUserCommandTests
 
     private static RestoreUserCommandRequest RequestFor(User user) => new() { Id = user.Id };
 
-    private static User DeletedUser(Guid? roleId = null)
+    private static User DeletedUser(RoleId? roleId = null)
     {
         var user = RegularUser(roleId: roleId);
         user.Delete();
         return user;
     }
 
-    private void ArrangeUser(User? user, Guid id)
+    private void ArrangeUser(User? user, UserId id)
         => _userRepository.GetUserWithIdIncludingDeleted(id, Arg.Any<CancellationToken>()).Returns(user);
 
     private void ArrangeRole(Role? role)
-        => _roleRepository.GetRoleWithId(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(role);
+        => _roleRepository.GetRoleWithId(Arg.Any<RoleId>(), Arg.Any<CancellationToken>()).Returns(role);
 
     private void ArrangeIdentity(User user, bool? isEnabled)
         => _identityProvider.FindById(user.IdentityId, Arg.Any<CancellationToken>())
@@ -65,7 +66,7 @@ public class RestoreUserCommandTests
     /// <summary>
     /// A deleted user whose identity is disabled, with a successful enable, save and projection.
     /// </summary>
-    private User ArrangeHappyPath(Guid? roleId = null, Role? role = null)
+    private User ArrangeHappyPath(RoleId? roleId = null, Role? role = null)
     {
         var user = DeletedUser(roleId);
         ArrangeUser(user, user.Id);
@@ -99,7 +100,7 @@ public class RestoreUserCommandTests
     public async Task Handle_UserNotFound_ReturnsNotFoundWithoutCallingIdentityProviderOrSave()
     {
         // Arrange
-        var id = Guid.NewGuid();
+        var id = UserId.New();
         ArrangeUser(null, id);
 
         // Act
@@ -109,7 +110,7 @@ public class RestoreUserCommandTests
         result.IsError.Should().BeTrue();
         result.Errors.Select(e => e.Code).Should().ContainSingle().Which.Should().Be(UserFeatureErrors.NotFound(id).Code);
         await _userRepository.Received(1).GetUserWithIdIncludingDeleted(id, Arg.Any<CancellationToken>());
-        await _userRepository.DidNotReceive().GetUserWithId(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _userRepository.DidNotReceive().GetUserWithId(Arg.Any<UserId>(), Arg.Any<CancellationToken>());
         _identityProvider.ReceivedCalls().Should().BeEmpty();
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
@@ -447,7 +448,7 @@ public class RestoreUserCommandTests
     public async Task Handle_RoleNoLongerExists_ClearsRoleAndProjectsWithNull()
     {
         // Arrange
-        var user = ArrangeHappyPath(Guid.NewGuid(), role: null);
+        var user = ArrangeHappyPath(RoleId.New(), role: null);
 
         // Act
         var result = await CreateHandler().Handle(RequestFor(user), CancellationToken.None);
@@ -475,7 +476,7 @@ public class RestoreUserCommandTests
         // Assert
         result.IsError.Should().BeFalse();
         result.Value.User.RoleName.Should().BeNull();
-        await _roleRepository.DidNotReceive().GetRoleWithId(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _roleRepository.DidNotReceive().GetRoleWithId(Arg.Any<RoleId>(), Arg.Any<CancellationToken>());
         await _accessProjection.Received(1).UserAccessChanged(user, null, Arg.Any<CancellationToken>());
     }
 

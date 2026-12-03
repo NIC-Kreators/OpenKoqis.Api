@@ -8,6 +8,7 @@ using OpenKoqis.Humans.Application.Features.Users.Commands;
 using OpenKoqis.Humans.Application.Persistence;
 using OpenKoqis.Humans.Application.Services;
 using OpenKoqis.Humans.Domain.Users;
+using OpenKoqis.Shared.Kernel.Ids;
 using static OpenKoqis.Humans.Application.UnitTests.Fixtures;
 
 namespace OpenKoqis.Humans.Application.UnitTests.Users;
@@ -23,7 +24,7 @@ public class DeleteUserCommandTests
 
     private static DeleteUserCommandRequest RequestFor(User user) => new() { Id = user.Id };
 
-    private void ArrangeUser(User? user, Guid id)
+    private void ArrangeUser(User? user, UserId id)
         => _userRepository.GetUserWithId(id, Arg.Any<CancellationToken>()).Returns(user);
 
     private void ArrangeIdentity(User user, bool? isEnabled)
@@ -87,7 +88,7 @@ public class DeleteUserCommandTests
     public async Task Handle_UserNotFound_ReturnsNotFoundWithoutCallingIdentityProvider()
     {
         // Arrange
-        var id = Guid.NewGuid();
+        var id = UserId.New();
         ArrangeUser(null, id);
 
         // Act

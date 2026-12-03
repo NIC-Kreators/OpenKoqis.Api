@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using ErrorOr;
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Roles.Errors;
+using OpenKoqis.Shared.Kernel.Ids;
 using static OpenKoqis.Humans.Domain.UnitTests.Fixtures;
 
 namespace OpenKoqis.Humans.Domain.UnitTests.Roles;
@@ -12,7 +13,7 @@ public class RoleTests
     {
         Name = "Operators",
         Accesses = AccessesOf("bins:read,write", "users:read"),
-        CreatedBy = Guid.NewGuid(),
+        CreatedBy = UserId.New(),
     };
 
     /// <summary>
@@ -31,7 +32,7 @@ public class RoleTests
         // Assert
         result.IsError.Should().BeFalse();
         var role = result.Value;
-        role.Id.Should().NotBeEmpty();
+        role.Id.Should().NotBe(default(RoleId));
         role.Name.Should().Be("Operators");
         role.CreatedBy.Should().Be(attributes.CreatedBy);
         role.Accesses.Should().BeEquivalentTo(attributes.Accesses);
@@ -86,7 +87,7 @@ public class RoleTests
     public void Create_EmptyCreator_ReturnsCouldntDetermineCreator()
     {
         // Arrange
-        var attributes = ValidAttributes() with { CreatedBy = Guid.Empty };
+        var attributes = ValidAttributes() with { CreatedBy = default };
 
         // Act
         var result = Role.Create(attributes);
@@ -124,7 +125,7 @@ public class RoleTests
         {
             Name = "",
             Accesses = [],
-            CreatedBy = Guid.Empty,
+            CreatedBy = default,
         };
 
         // Act

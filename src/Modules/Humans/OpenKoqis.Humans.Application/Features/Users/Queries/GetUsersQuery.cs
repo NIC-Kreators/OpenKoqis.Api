@@ -1,6 +1,7 @@
 using ErrorOr;
 using Mediator;
 using OpenKoqis.Humans.Application.Dto;
+using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users.Errors;
 using OpenKoqis.Shared.Application.Dto;
 
@@ -16,7 +17,7 @@ public class GetUsersQueryRequest : IQuery<ErrorOr<PaginatedResponseDto<UserDto>
     /// <summary>
     /// Returns only the users assigned to this role; <c>null</c> matches every user.
     /// </summary>
-    public Guid? RoleId { get; init; }
+    public RoleId? RoleId { get; init; }
 
     /// <summary>
     /// <c>false</c> returns active users, <c>true</c> only soft-deleted ones.
@@ -39,7 +40,7 @@ public class GetUsersQueryHandler(
 
         List<Error> inputErrors = [.. pageRequest.ErrorsOrEmptyList];
 
-        if (request.RoleId == Guid.Empty)
+        if (request.RoleId == default(RoleId))
             inputErrors.Add(UserErrors.EmptyRoleId);
 
         if (inputErrors.Count is not 0)

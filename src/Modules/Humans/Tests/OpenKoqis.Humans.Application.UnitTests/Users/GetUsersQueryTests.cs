@@ -3,8 +3,10 @@ using NSubstitute;
 using OpenKoqis.Humans.Application.Dto;
 using OpenKoqis.Humans.Application.Features.Users;
 using OpenKoqis.Humans.Application.Features.Users.Queries;
+using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users.Errors;
 using OpenKoqis.Shared.Application.Dto;
+using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Application.UnitTests.Users;
 
@@ -16,7 +18,7 @@ public class GetUsersQueryTests
 
     private static UserDto DtoOf(string login) => new()
     {
-        Id = Guid.NewGuid(),
+        Id = UserId.New(),
         IdentityId = $"identity-{login}",
         Login = login,
         FullName = "Ivan Ivanov",
@@ -97,7 +99,7 @@ public class GetUsersQueryTests
     public async Task Handle_RoleIdGiven_PassesRoleIdInFilter()
     {
         // Arrange
-        var roleId = Guid.NewGuid();
+        var roleId = RoleId.New();
         ReturnsPage(new PaginatedResponseDto<UserDto>([], 0));
 
         // Act
@@ -138,7 +140,7 @@ public class GetUsersQueryTests
     public async Task Handle_AllFiltersGiven_PassesAllInOneFilter()
     {
         // Arrange
-        var roleId = Guid.NewGuid();
+        var roleId = RoleId.New();
         ReturnsPage(new PaginatedResponseDto<UserDto>([], 0));
         var request = new GetUsersQueryRequest { Search = " Ivan ", RoleId = roleId, IsDeleted = true };
 
@@ -180,7 +182,7 @@ public class GetUsersQueryTests
     public async Task Handle_EmptyRoleId_ReturnsEmptyRoleIdErrorAndSkipsStore()
     {
         // Arrange
-        var request = new GetUsersQueryRequest { RoleId = Guid.Empty };
+        var request = new GetUsersQueryRequest { RoleId = default(RoleId) };
 
         // Act
         var result = await CreateHandler().Handle(request, CancellationToken.None);
@@ -252,7 +254,7 @@ public class GetUsersQueryTests
     public async Task Handle_PageZeroAndEmptyRoleId_ReturnsBothErrorsAndSkipsStore()
     {
         // Arrange
-        var request = new GetUsersQueryRequest { RoleId = Guid.Empty, Page = 0 };
+        var request = new GetUsersQueryRequest { RoleId = default(RoleId), Page = 0 };
 
         // Act
         var result = await CreateHandler().Handle(request, CancellationToken.None);

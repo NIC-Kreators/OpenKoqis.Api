@@ -4,6 +4,7 @@ using OpenKoqis.Humans.Domain.Users.Errors;
 using OpenKoqis.Humans.Domain.Users.Types;
 using OpenKoqis.Shared.Kernel;
 using OpenKoqis.Shared.Kernel.Access;
+using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Domain.Users;
 
@@ -11,7 +12,7 @@ namespace OpenKoqis.Humans.Domain.Users;
 /// A person with an account in the system. Their effective access is the union of the
 /// <see cref="DedicatedAccess"/> granted to them directly and the accesses of their <see cref="Role"/>.
 /// </summary>
-public class User : Entity<Guid>
+public class User : Entity<UserId>
 {
     /// <summary>
     /// Input for <see cref="Create"/>.
@@ -26,7 +27,7 @@ public class User : Entity<Guid>
         public required string IdentityId { get; init; }
 
         public required HumanName Name { get; init; }
-        public Guid? RoleId { get; init; }
+        public RoleId? RoleId { get; init; }
         public IEnumerable<Access> DedicatedAccess { get; init; } = [];
 
         /// <summary>
@@ -63,14 +64,14 @@ public class User : Entity<Guid>
     public required string IdentityId { get; init; }
 
     public HumanName Name { get; private set; } = null!;
-    public Guid? RoleId { get; private set; }
+    public RoleId? RoleId { get; private set; }
 
     /// <summary>
     /// Accesses granted to this user directly, on top of the ones from the role.
     /// </summary>
     public IReadOnlySet<Access> DedicatedAccess => _dedicatedAccess;
 
-    public Guid? LocationId { get; private set; }
+    public LocationId? LocationId { get; private set; }
 
     /// <summary>
     /// Whether this user is the root administrator.
@@ -85,7 +86,7 @@ public class User : Entity<Guid>
     /// </summary>
     public DateTime? DeletedAt { get; private set; }
 
-    private User() : base(Guid.CreateVersion7()) { }
+    private User() : base(UserId.New()) { }
 
     /// <summary>
     /// Creates a regular user, requiring a valid identity id, a non-empty role id when one
@@ -110,7 +111,7 @@ public class User : Entity<Guid>
         if (trimmedIdentityId.Length is < 1 or > 2048)
             errors.Add(UserErrors.InvalidIdentityId);
 
-        if (attributes.RoleId == Guid.Empty)
+        if (attributes.RoleId == default(RoleId))
             errors.Add(UserErrors.EmptyRoleId);
 
         var dedicatedAccessSet = attributes.DedicatedAccess.ToHashSet();

@@ -1,8 +1,10 @@
 using AwesomeAssertions;
 using ErrorOr;
+using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users;
 using OpenKoqis.Humans.Domain.Users.Errors;
 using OpenKoqis.Humans.Domain.Users.Types;
+using OpenKoqis.Shared.Kernel.Ids;
 using static OpenKoqis.Humans.Domain.UnitTests.Fixtures;
 
 namespace OpenKoqis.Humans.Domain.UnitTests.Users;
@@ -17,7 +19,7 @@ public class UserTests
         DedicatedAccess = AccessesOf("bins:read"),
     };
 
-    private static User CreateUser(Guid? roleId = null, params string[] dedicatedAccess)
+    private static User CreateUser(RoleId? roleId = null, params string[] dedicatedAccess)
         => User.Create(ValidAttributes() with
         {
             RoleId = roleId,
@@ -35,7 +37,7 @@ public class UserTests
     public void Create_ValidAttributes_ReturnsRegularUser()
     {
         // Arrange
-        var roleId = Guid.NewGuid();
+        var roleId = RoleId.New();
         var attributes = ValidAttributes() with { IdentityId = "  identity-1  ", RoleId = roleId };
 
         // Act
@@ -44,7 +46,7 @@ public class UserTests
         // Assert
         result.IsError.Should().BeFalse();
         var user = result.Value;
-        user.Id.Should().NotBeEmpty();
+        user.Id.Should().NotBe(default(UserId));
         user.Login.Should().Be(attributes.Login);
         user.IdentityId.Should().Be("identity-1");
         user.Name.Should().Be(attributes.Name);
@@ -238,14 +240,14 @@ public class UserTests
     }
 
     /// <summary>
-    /// <see cref="Guid.Empty"/> as the role id returns a single <see cref="UserErrors.EmptyRoleId"/>;
+    /// A <c>default</c> role id returns a single <see cref="UserErrors.EmptyRoleId"/>;
     /// "no role" must be expressed as <see langword="null"/>.
     /// </summary>
     [Test]
     public void Create_EmptyRoleId_ReturnsEmptyRoleId()
     {
         // Arrange
-        var attributes = ValidAttributes() with { RoleId = Guid.Empty };
+        var attributes = ValidAttributes() with { RoleId = default(RoleId) };
 
         // Act
         var result = User.Create(attributes);
@@ -280,7 +282,7 @@ public class UserTests
     public void Create_EverythingInvalid_ReturnsAllErrors()
     {
         // Arrange
-        var attributes = ValidAttributes() with { IdentityId = " ", RoleId = Guid.Empty, DedicatedAccess = [] };
+        var attributes = ValidAttributes() with { IdentityId = " ", RoleId = default(RoleId), DedicatedAccess = [] };
 
         // Act
         var result = User.Create(attributes);
@@ -527,7 +529,7 @@ public class UserTests
     public void UpdateDedicatedAccess_RoleOtherThanAssigned_ReturnsRoleMismatchAndKeepsState()
     {
         // Arrange: the user is assigned one role, and a different role is passed in
-        var assignedRoleId = Guid.NewGuid();
+        var assignedRoleId = RoleId.New();
         var user = CreateUser(assignedRoleId, "users:read");
         var otherRole = RoleWith();
 
@@ -619,7 +621,7 @@ public class UserTests
     public void ResolveFullAccess_NoRoleGivenButUserHasOne_ReturnsRoleMismatch()
     {
         // Arrange
-        var roleId = Guid.NewGuid();
+        var roleId = RoleId.New();
         var user = CreateUser(roleId);
 
         // Act

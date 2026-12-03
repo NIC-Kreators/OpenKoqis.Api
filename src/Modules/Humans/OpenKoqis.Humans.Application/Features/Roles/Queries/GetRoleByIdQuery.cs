@@ -2,12 +2,13 @@ using ErrorOr;
 using Mediator;
 using OpenKoqis.Humans.Application.Dto;
 using OpenKoqis.Humans.Application.Features.Roles.Errors;
+using OpenKoqis.Humans.Domain.Roles;
 
 namespace OpenKoqis.Humans.Application.Features.Roles.Queries;
 
 public class GetRoleByIdQueryRequest : IQuery<ErrorOr<RoleSummaryDto>>
 {
-    public required Guid Id { get; init; }
+    public required RoleId Id { get; init; }
 }
 
 /// <summary>

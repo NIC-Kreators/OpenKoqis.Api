@@ -3,7 +3,9 @@ using NSubstitute;
 using OpenKoqis.Humans.Application.Dto;
 using OpenKoqis.Humans.Application.Features.Roles;
 using OpenKoqis.Humans.Application.Features.Roles.Queries;
+using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Shared.Application.Dto;
+using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Application.UnitTests.Roles;
 
@@ -15,10 +17,10 @@ public class GetRolesQueryTests
 
     private static RoleSummaryDto DtoOf(string name) => new()
     {
-        Id = Guid.NewGuid(),
+        Id = RoleId.New(),
         Name = name,
         Accesses = ["bins:read"],
-        CreatedBy = Guid.NewGuid(),
+        CreatedBy = UserId.New(),
         CreatedAt = DateTime.UtcNow,
         UpdatedAt = DateTime.UtcNow,
         UsersCount = 2,

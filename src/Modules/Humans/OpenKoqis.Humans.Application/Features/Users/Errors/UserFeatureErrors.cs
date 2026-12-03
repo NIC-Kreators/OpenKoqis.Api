@@ -1,4 +1,5 @@
 using ErrorOr;
+using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Application.Features.Users.Errors;
 
@@ -9,7 +10,7 @@ public static class UserFeatureErrors
 {
     public const string UserIdMetadataKey = "UserId";
 
-    public static Error NotFound(Guid id) => Error.NotFound(
+    public static Error NotFound(UserId id) => Error.NotFound(
         code: "User.NotFound",
         description: $"No user with id '{id}' exists.");
 
@@ -18,7 +19,7 @@ public static class UserFeatureErrors
     /// don't carry the change yet; repeating the access update re-projects it. The user id is in the metadata
     /// under <see cref="UserIdMetadataKey"/>.
     /// </summary>
-    public static Error AccessProjectionFailed(Guid userId) => Error.Failure(
+    public static Error AccessProjectionFailed(UserId userId) => Error.Failure(
         code: "User.AccessProjectionFailed",
         description: $"User '{userId}' was saved, but its access was not applied to the identity provider. Repeat the access update to apply it.",
         metadata: new Dictionary<string, object> { [UserIdMetadataKey] = userId });

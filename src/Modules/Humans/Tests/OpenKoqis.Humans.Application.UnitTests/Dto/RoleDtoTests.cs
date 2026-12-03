@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using OpenKoqis.Humans.Application.Dto;
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Shared.Kernel.Access;
+using OpenKoqis.Shared.Kernel.Ids;
 using static OpenKoqis.Humans.Application.UnitTests.Fixtures;
 
 namespace OpenKoqis.Humans.Application.UnitTests.Dto;
@@ -15,7 +16,7 @@ public class RoleDtoTests
     public void FromRole_Role_MapsAllFields()
     {
         // Arrange
-        var creatorId = Guid.NewGuid();
+        var creatorId = UserId.New();
         var role = Role.Create(new Role.CreationAttributes
         {
             Name = "Operators",

@@ -13,7 +13,7 @@ public interface IRoleRepository
     /// <summary>
     /// Returns the role with the given <paramref name="id"/>; <c>null</c> when there is none.
     /// </summary>
-    Task<Role?> GetRoleWithId(Guid id, CancellationToken ct = default);
+    Task<Role?> GetRoleWithId(RoleId id, CancellationToken ct = default);
 
     /// <summary>
     /// Starts tracking a new role; it is persisted when <see cref="IHumansUnitOfWork"/> saves changes.

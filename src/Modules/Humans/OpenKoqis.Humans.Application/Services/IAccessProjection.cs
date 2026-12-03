@@ -27,7 +27,7 @@ public interface IAccessProjection
     /// Removes the projection of the role <paramref name="roleId"/>. Users still assigned to it lose its
     /// accesses. Removing a role that is not projected succeeds.
     /// </summary>
-    Task<ErrorOr<Success>> RoleDeleted(Guid roleId, CancellationToken ct = default);
+    Task<ErrorOr<Success>> RoleDeleted(RoleId roleId, CancellationToken ct = default);
 
     /// <summary>
     /// Creates or updates the projection of <paramref name="user"/>: its role assignment and dedicated access.

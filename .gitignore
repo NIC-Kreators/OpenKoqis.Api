@@ -5,6 +5,9 @@ riderModule.iml
 /_ReSharper.Caches/
 .idea
 .vs
+*.DotSettings.user
+*.user
+*.suo
 .env
 docker-compose.env
 mosquitto.db

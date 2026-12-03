@@ -2,12 +2,13 @@ using ErrorOr;
 using Mediator;
 using OpenKoqis.Humans.Application.Dto;
 using OpenKoqis.Humans.Application.Features.Users.Errors;
+using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Application.Features.Users.Queries;
 
 public class GetUserByIdQueryRequest : IQuery<ErrorOr<UserDto>>
 {
-    public required Guid Id { get; init; }
+    public required UserId Id { get; init; }
 }
 
 /// <summary>

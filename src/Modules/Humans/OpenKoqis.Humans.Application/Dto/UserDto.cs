@@ -1,11 +1,12 @@
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users;
+using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Application.Dto;
 
 public record UserDto
 {
-    public required Guid Id { get; init; }
+    public required UserId Id { get; init; }
     public required string IdentityId { get; init; }
     public required string Login { get; init; }
     public string? Email { get; init; }
@@ -19,7 +20,7 @@ public record UserDto
     /// </summary>
     public required bool IsRoot { get; init; }
 
-    public Guid? RoleId { get; init; }
+    public RoleId? RoleId { get; init; }
 
     /// <summary>
     /// Name of the role <see cref="RoleId"/> points to; <c>null</c> when the user has no role or the role no longer
@@ -32,7 +33,7 @@ public record UserDto
     /// </summary>
     public required IReadOnlyList<string> DedicatedAccess { get; init; }
 
-    public Guid? LocationId { get; init; }
+    public LocationId? LocationId { get; init; }
 
     /// <summary>
     /// When the user was soft-deleted; <c>null</c> while the user is active.

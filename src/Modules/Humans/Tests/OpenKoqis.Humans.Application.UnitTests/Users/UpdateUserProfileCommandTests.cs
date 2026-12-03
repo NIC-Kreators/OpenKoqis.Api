@@ -8,6 +8,7 @@ using OpenKoqis.Humans.Application.Persistence;
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users;
 using OpenKoqis.Humans.Domain.Users.Types;
+using OpenKoqis.Shared.Kernel.Ids;
 using static OpenKoqis.Humans.Application.UnitTests.Fixtures;
 
 namespace OpenKoqis.Humans.Application.UnitTests.Users;
@@ -29,7 +30,7 @@ public class UpdateUserProfileCommandTests
     }
 
     private static UpdateUserProfileCommandRequest RequestFor(
-        Guid id,
+        UserId id,
         string fullName = "Petr Petrov",
         string? email = "petr@example.com",
         string? phoneNumber = "+77011234567")
@@ -262,12 +263,12 @@ public class UpdateUserProfileCommandTests
 
         // Act
         var result = await handler.Handle(
-            RequestFor(Guid.NewGuid(), fullName: "Iv4n", email: "not-an-email", phoneNumber: "12"),
+            RequestFor(UserId.New(), fullName: "Iv4n", email: "not-an-email", phoneNumber: "12"),
             CancellationToken.None);
 
         // Assert
         result.IsError.Should().BeTrue();
-        await _userRepository.DidNotReceiveWithAnyArgs().GetUserWithId(Guid.Empty);
+        await _userRepository.DidNotReceiveWithAnyArgs().GetUserWithId(default);
         await _unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
     }
 
@@ -278,7 +279,7 @@ public class UpdateUserProfileCommandTests
     public async Task Handle_UserNotFound_ReturnsNotFoundAndDoesNotSave()
     {
         // Arrange
-        var id = Guid.NewGuid();
+        var id = UserId.New();
         _userRepository.GetUserWithId(id, Arg.Any<CancellationToken>()).Returns((User?)null);
         var handler = CreateHandler();
 
@@ -368,7 +369,7 @@ public class UpdateUserProfileCommandTests
     public async Task Handle_UserWithDanglingRoleId_ReturnsNullRoleName()
     {
         // Arrange
-        var roleId = Guid.NewGuid();
+        var roleId = RoleId.New();
         var user = GivenExisting(User.Create(new User.CreationAttributes
         {
             Login = LoginOf(),
@@ -403,7 +404,7 @@ public class UpdateUserProfileCommandTests
 
         // Assert
         result.IsError.Should().BeFalse();
-        await _roleRepository.DidNotReceive().GetRoleWithId(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _roleRepository.DidNotReceive().GetRoleWithId(Arg.Any<RoleId>(), Arg.Any<CancellationToken>());
         result.Value.User.RoleName.Should().BeNull();
     }
 }

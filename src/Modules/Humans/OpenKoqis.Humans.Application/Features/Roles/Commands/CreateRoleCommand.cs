@@ -8,6 +8,7 @@ using OpenKoqis.Humans.Application.Services;
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Roles.Errors;
 using OpenKoqis.Shared.Kernel.Access;
+using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Application.Features.Roles.Commands;
 
@@ -23,7 +24,7 @@ public class CreateRoleCommandRequest : ICommand<ErrorOr<CreateRoleCommandRespon
     /// <summary>
     /// Id of the user creating the role.
     /// </summary>
-    public required Guid CreatedBy { get; init; }
+    public required UserId CreatedBy { get; init; }
 }
 
 public record CreateRoleCommandResponse
@@ -117,7 +118,7 @@ public class CreateRoleCommandHandler(
     /// Removes the projection of a role that was not saved. Uses <see cref="CancellationToken.None"/> so it completes
     /// even when the request was cancelled, and never throws, so it cannot replace the original failure.
     /// </summary>
-    private async Task RemoveProjectionAsync(Guid roleId)
+    private async Task RemoveProjectionAsync(RoleId roleId)
     {
         try
         {

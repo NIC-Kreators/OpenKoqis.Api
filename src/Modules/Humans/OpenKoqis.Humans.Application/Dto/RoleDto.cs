@@ -1,10 +1,11 @@
 using OpenKoqis.Humans.Domain.Roles;
+using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Application.Dto;
 
 public record RoleDto
 {
-    public required Guid Id { get; init; }
+    public required RoleId Id { get; init; }
     public required string Name { get; init; }
 
     /// <summary>
@@ -15,7 +16,7 @@ public record RoleDto
     /// <summary>
     /// Id of the user who created the role.
     /// </summary>
-    public required Guid CreatedBy { get; init; }
+    public required UserId CreatedBy { get; init; }
 
     public required DateTime CreatedAt { get; init; }
     public required DateTime UpdatedAt { get; init; }

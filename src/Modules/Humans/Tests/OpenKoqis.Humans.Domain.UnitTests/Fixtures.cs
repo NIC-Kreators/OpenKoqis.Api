@@ -1,6 +1,7 @@
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users.Types;
 using OpenKoqis.Shared.Kernel.Access;
+using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Domain.UnitTests;
 
@@ -21,6 +22,6 @@ internal static class Fixtures
     {
         Name = "Operators",
         Accesses = AccessesOf(accesses.Length > 0 ? accesses : ["bins:read"]),
-        CreatedBy = Guid.NewGuid(),
+        CreatedBy = UserId.New(),
     }).Value;
 }

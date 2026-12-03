@@ -1,5 +1,6 @@
 using OpenKoqis.Humans.Application.Dto;
 using OpenKoqis.Shared.Application.Dto;
+using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Application.Features.Users;
 
@@ -27,5 +28,5 @@ public interface IUserReadStore
     /// <summary>
     /// Returns the user with the given <paramref name="id"/>, soft-deleted or not; <c>null</c> when there is none.
     /// </summary>
-    Task<UserDto?> GetUserById(Guid id, CancellationToken ct = default);
+    Task<UserDto?> GetUserById(UserId id, CancellationToken ct = default);
 }

@@ -5,6 +5,7 @@ using OpenKoqis.Humans.Application.Dto;
 using OpenKoqis.Humans.Application.Features.Users;
 using OpenKoqis.Humans.Application.Features.Users.Errors;
 using OpenKoqis.Humans.Application.Features.Users.Queries;
+using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Application.UnitTests.Users;
 
@@ -14,7 +15,7 @@ public class GetUserByIdQueryTests
 
     private GetUserByIdQueryHandler CreateHandler() => new(_store);
 
-    private static UserDto DtoOf(Guid id, DateTime? deletedAt = null) => new()
+    private static UserDto DtoOf(UserId id, DateTime? deletedAt = null) => new()
     {
         Id = id,
         IdentityId = "identity-1",
@@ -32,7 +33,7 @@ public class GetUserByIdQueryTests
     public async Task Handle_UserExists_ReturnsStoreDtoUnchanged()
     {
         // Arrange
-        var id = Guid.NewGuid();
+        var id = UserId.New();
         var dto = DtoOf(id);
         _store.GetUserById(id, Arg.Any<CancellationToken>()).Returns(dto);
 
@@ -52,7 +53,7 @@ public class GetUserByIdQueryTests
     public async Task Handle_UserMissing_ReturnsNotFoundError()
     {
         // Arrange
-        var id = Guid.NewGuid();
+        var id = UserId.New();
         _store.GetUserById(id, Arg.Any<CancellationToken>()).Returns((UserDto?)null);
 
         // Act
@@ -71,7 +72,7 @@ public class GetUserByIdQueryTests
     public async Task Handle_UserSoftDeleted_ReturnsDtoWithDeletedAt()
     {
         // Arrange
-        var id = Guid.NewGuid();
+        var id = UserId.New();
         var deletedAt = new DateTime(2026, 5, 1, 10, 30, 0, DateTimeKind.Utc);
         _store.GetUserById(id, Arg.Any<CancellationToken>()).Returns(DtoOf(id, deletedAt));
 

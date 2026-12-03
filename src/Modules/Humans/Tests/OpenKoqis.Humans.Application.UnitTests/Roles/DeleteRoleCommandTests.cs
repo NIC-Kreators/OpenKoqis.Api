@@ -30,10 +30,10 @@ public class DeleteRoleCommandTests
         NullLogger<DeleteRoleCommandHandler>.Instance);
 
     private void SetupRole(Role? role)
-        => _roleRepository.GetRoleWithId(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(role);
+        => _roleRepository.GetRoleWithId(Arg.Any<RoleId>(), Arg.Any<CancellationToken>()).Returns(role);
 
     private void SetupAssignedUsers(params User[] users)
-        => _userRepository.GetActiveUsersWithRole(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        => _userRepository.GetActiveUsersWithRole(Arg.Any<RoleId>(), Arg.Any<CancellationToken>())
             .Returns(users);
 
     private void SetupSaveSucceeds()
@@ -45,7 +45,7 @@ public class DeleteRoleCommandTests
 
     private void SetupProjectionSucceeds()
     {
-        _accessProjection.RoleDeleted(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _accessProjection.RoleDeleted(Arg.Any<RoleId>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success.ToErrorOr());
         _accessProjection.RoleChanged(Arg.Any<Role>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success.ToErrorOr());
@@ -67,7 +67,7 @@ public class DeleteRoleCommandTests
 
     private async Task AssertNothingDeletedAsync()
     {
-        await _accessProjection.DidNotReceive().RoleDeleted(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _accessProjection.DidNotReceive().RoleDeleted(Arg.Any<RoleId>(), Arg.Any<CancellationToken>());
         _roleRepository.DidNotReceive().Remove(Arg.Any<Role>());
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
@@ -81,7 +81,7 @@ public class DeleteRoleCommandTests
     {
         // Arrange
         SetupRole(null);
-        var request = new DeleteRoleCommandRequest { Id = Guid.NewGuid() };
+        var request = new DeleteRoleCommandRequest { Id = RoleId.New() };
 
         // Act
         var result = await CreateHandler().Handle(request, CancellationToken.None);
@@ -89,8 +89,8 @@ public class DeleteRoleCommandTests
         // Assert
         result.IsError.Should().BeTrue();
         result.Errors.Select(e => e.Code).Should().BeEquivalentTo(["Role.NotFound"]);
-        await _userRepository.DidNotReceive().GetActiveUsersWithRole(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-        await _accessProjection.DidNotReceive().RoleDeleted(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _userRepository.DidNotReceive().GetActiveUsersWithRole(Arg.Any<RoleId>(), Arg.Any<CancellationToken>());
+        await _accessProjection.DidNotReceive().RoleDeleted(Arg.Any<RoleId>(), Arg.Any<CancellationToken>());
         _roleRepository.DidNotReceive().Remove(Arg.Any<Role>());
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
@@ -216,7 +216,7 @@ public class DeleteRoleCommandTests
         var role = RoleWith("bins:read");
         var user = UserWithRole(role, "first", "reports:read");
         SetupHappyPath(role, user);
-        _accessProjection.RoleDeleted(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _accessProjection.RoleDeleted(Arg.Any<RoleId>(), Arg.Any<CancellationToken>())
             .Returns(Error.Failure("Idp.Failed"));
 
         // Act
@@ -246,7 +246,7 @@ public class DeleteRoleCommandTests
         var role = RoleWith("bins:read");
         var user = UserWithRole(role, "first", "reports:read");
         SetupHappyPath(role, user);
-        _accessProjection.RoleDeleted(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _accessProjection.RoleDeleted(Arg.Any<RoleId>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException());
 
         // Act
