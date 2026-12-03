@@ -16,16 +16,18 @@ what the contexts are, what lives in each, and how they reference each other.
 
 ## Contexts
 
-Five Bounded Contexts. Each has its own model and its own ubiquitous language; only
-three of them are required for the system to function.
+Seven Bounded Contexts. Each has its own model and its own ubiquitous language; only
+four of them are required for the system to function.
 
 | Context | Status | Holds |
 | --- | --- | --- |
 | **Humans** | core | `Role`, `User`, `Identity` (Keycloak) |
-| **BinVentory** | core | `Bin`, `BinGroup` |
+| **BinVentory** | core | `Bin`, `BinGroup`, `Device`, `BinInstall` |
+| **Sensorium** | core | No aggregates — the ingestion pipeline |
 | **TruckBrain** | core | `RouteEngine`, `Route` |
 | **Geography** | optional | `Location` |
 | **TimeMachine** | optional | `BinCleaning`, `BinHistory`, `Alert` |
+| **ChipTune** | optional | `FirmwareRelease`, `ConnectivityProfile` |
 
 **Geography** can be switched off entirely — the system is usable with zero
 `Location`s, with bins addressed purely by their coordinates. Every reference to a
@@ -34,6 +36,10 @@ location is therefore nullable by design, not by accident.
 **TimeMachine** can be switched off too: it holds the historical and event-shaped
 records (telemetry history, cleaning log, alerts). Without it, a bin still has a
 current state; it just has no past.
+
+**ChipTune** can be switched off as well: it tunes the chips — firmware builds and the
+network settings written to boards. Devices that arrive already flashed are registered
+and given broker logins in BinVentory without it.
 
 Beneath the contexts sits the **Shared kernel**: the `Entity` / `ValueObject` base
 types, common validation rules, coordinates, and the authorization vocabulary —
@@ -87,6 +93,34 @@ classDiagram
             <<Aggregate Root>>
             IRoutingDestination
         }
+
+        class Device {
+            <<Aggregate Root>>
+            Capabilities
+        }
+
+        class BinInstall {
+            <<Aggregate Root>>
+            Pending / Approved / Rejected
+        }
+    }
+
+    namespace Sensorium {
+        class IngestionPipeline {
+            <<Pipeline>>
+            validate · route · clean
+        }
+    }
+
+    namespace ChipTune {
+        class FirmwareRelease {
+            <<Aggregate Root>>
+        }
+
+        class ConnectivityProfile {
+            <<Aggregate Root>>
+            WiFi / Cellular / LoRaWan
+        }
     }
 
     namespace TimeMachine {
@@ -124,6 +158,11 @@ classDiagram
     BinHistory "0..*" --> "1" Bin : recorded for
     RouteEngine ..> Bin : Destination
     RouteEngine ..> BinGroup : Destination
+    BinInstall "0..*" --> "1" Device : installs
+    BinInstall "0..*" --> "0..1" Bin : on
+    Device "0..*" --> "1" User : RegisteredBy
+    IngestionPipeline ..> Device : routes readings from
+    IngestionPipeline ..> Bin : publishes readings for
 
     note for Location "Optional context. The app is fully usable with no Locations at all."
     note for RouteEngine "Unknown structure. Consumes IRoutingDestination, returns a Route."
@@ -180,6 +219,97 @@ stop. Holds a cached fill level computed from its members.
 Both implement **`IRoutingDestination`**: the contract TruckBrain consumes. That is
 the whole of the coupling between BinVentory and TruckBrain — a destination is a point
 with a fill level and an id, not a `Bin`.
+
+BinVentory also owns the hardware fitted to bins: what each device is, which bin it is
+in, and whether it may talk. Devices and bins share an invariant — one device per bin,
+one bin per device — and installing onto a new bin creates the bin, so they belong to
+one model.
+
+**`Device`** — The sensor unit fitted to a bin: one controller board with one hardware
+id, one firmware and one broker identity, carrying several sensors. A device is not a
+bin. It exists from the moment it is registered, long before anyone knows which bin it
+will go into — and a bin outlives the devices fitted to it, since a broken unit is
+replaced, not the bin. What a device can measure is its `Capabilities`; a bin's
+telemetry is only as complete as the device currently in it.
+
+A device moves through `Registered` → `Flashed` → `Provisioned` → `Installed` →
+`Retired`, with `Failed` reachable from any bench state. A working device can be
+`Disabled` and enabled again — stolen and recovered, under maintenance, sending junk.
+Retiring is final: a retired device is never enabled again, and a board that comes
+back to life is provisioned as a new device. The full lifecycle and who moves it are in
+[device-provisioning.md](device-provisioning.md).
+
+**`BinInstall`** — Binding a device to a bin on site. Requested by the installer,
+either onto an existing bin or with the details of a new one (its coordinates are only
+known in the field), then approved or rejected. An approved, not-yet-removed
+`BinInstall` is the device's **active installation**. Two invariants: a bin has at
+most one active installation, and so does a device. Removing a device closes the
+installation and keeps it as the record of which device fed which bin, and when.
+
+Credentials are not part of the model. The broker — or a certificate authority — is the
+source of truth for who may connect, and OpenKoqis stores no password, hash or key.
+What the domain decides is whether a device may talk; carrying that out on the broker
+is the job of one infrastructure port, with a single adapter per deployment chosen by
+what the hardware supports:
+
+| Domain change         | Broker side                                             |
+| ---                   | ---                                                     |
+| Provisioned           | Grant: create a login allowed only on `devices/{id}/#`  |
+| Disabled / enabled    | Suspend or restore that login                           |
+| Retired               | Delete the login and disconnect the device              |
+
+The secret exists in OpenKoqis only for the moment of granting: it is handed to the
+provisioning bench once, written to the board, and forgotten.
+
+## Sensorium (core)
+
+The ingestion pipeline: every message a device sends passes through it on its way to
+the rest of the system. It owns no aggregates, and it never decides anything about
+devices or bins — it turns raw messages into readings that can be trusted.
+
+```
+MQTT → parse → validate → route → clean → "reading accepted for bin X"
+                                              ├─→ BinVentory  (current state)
+                                              └─→ TimeMachine (history)
+```
+
+- **Validate** — a reading that breaks a value object's rules (a fill level of `999`)
+  is rejected outright. It is invalid, not an outlier.
+- **Route** — Sensorium keeps its own in-memory routing table, device id → bin and
+  capabilities, built from BinVentory's events (device registered, install approved or
+  removed, device retired). Routing a message never calls another module. A message
+  from an unknown device is dropped and counted; a device with no active installation
+  only reports that it was seen.
+- **Clean** — noise is removed per device from a short window of recent readings. The
+  filter is deliberately asymmetric: a spike that falls back (`50, 95, 52`) is noise,
+  but a drop that holds (`80, 10, 12`) is a cleaning and passes through — it is the
+  event the system most needs to see.
+- **Alerts bypass cleaning.** A smoke alert is published the moment it arrives.
+
+Sensorium never sees a credential. The broker checks a device's login once, at
+connect, and its access rules guarantee that only device X can publish on
+`devices/X/…`; by the time a message reaches Sensorium, its topic already proves who
+sent it.
+
+The load is modest — 10,000 bins reporting every 15 minutes is about 11 messages a
+second — so a single instance is the expected deployment. The filter's window lives
+in memory, so running several instances requires every device's messages to reach
+the same one; MQTT shared subscriptions do not guarantee that.
+
+## ChipTune (optional)
+
+Tunes the chips: what firmware a device runs and what network it joins. Today that
+happens on the flashing bench; over-the-air firmware updates belong here too once
+they exist. ChipTune knows devices only by id. Switched off, devices that arrive
+already flashed are still registered and given logins in BinVentory.
+
+**`FirmwareRelease`** — A published firmware build for one hardware model: version,
+release channel, the radios it supports, and the hashed binaries to flash. Written once.
+
+**`ConnectivityProfile`** — A named, versioned set of network settings written to
+devices at provisioning: `WiFi`, `Cellular` or `LoRaWan`, each with its own settings
+shape and an optional encrypted secret. Profiles live on the server so every operator
+and every batch uses the same one by name.
 
 ## Geography (optional)
 
@@ -250,6 +380,25 @@ domain receives discrete facts back, never the raw feed.
   `Bin`. If a truck services a whole `BinGroup` as one stop, is that N cleanings or
   one group cleaning?
 
+- **Who requests a `BinInstall`** — the dashboard used on a phone, or a dedicated
+  field app that scans the device's label and reads GPS. The domain is the same either
+  way; the answer decides how much the request can be trusted to carry correct
+  coordinates.
+
+- **Approving a `BinInstall`** — whether approval needs a second person, or an
+  installer holding `bin-install:approve` may approve their own request.
+
+- **Can Sensorium be optional** — Sensorium is core on the assumption that every
+  deployment has sensors. If OpenKoqis should also run with no hardware at all, fill
+  levels entered by hand, Sensorium becomes optional and `Bin`'s current state needs a
+  second, manual source.
+
+- **The noise filter** — a median of the last three readings removes spikes at almost
+  no cost, but holds every reading back by one reporting interval. A Hampel filter
+  (median plus median absolute deviation over a longer window) reacts without the
+  delay but needs a few readings to warm up after a device starts. Which trade-off a
+  dispatcher prefers is undecided.
+
 ## Implementation status
 
 Markers: ⚪ planned · 🟡 partial, diverges from this document · 🟢 matches this document.
@@ -261,9 +410,11 @@ Markers: ⚪ planned · 🟡 partial, diverges from this document · 🟢 matche
 | Humans — `Role`     | 🟢     | Domain only; not persisted or exposed                                       |
 | Humans — `User`     | 🟡     | Domain only; the live API still uses the legacy `User` with credentials     |
 | Geography           | ⚪      |                                                                             |
-| BinVentory          | 🟡     | `Bin` exists; no `BinGroup`                                                 |
+| BinVentory          | 🟡     | `Bin` exists; no `BinGroup`, `Device` or `BinInstall`                       |
+| Sensorium           | 🟡     | Only an unstarted `MqttClientService`; no validation, routing or cleaning   |
 | TimeMachine         | 🟡     | `Alert`, `CleaningLog` exist inside the core                                |
 | TruckBrain          | ⚪      |                                                                             |
+| ChipTune            | ⚪      |                                                                             |
 | Module separability | 🟡     | Humans has its own `Domain` project; the rest is still in the legacy layers |
 
 `src/` also contains `ShiftLog`, which has no counterpart in this model — shifts were

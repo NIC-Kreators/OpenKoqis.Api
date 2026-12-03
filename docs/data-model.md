@@ -95,6 +95,7 @@ public static class BinVentoryResources
 {
     public static readonly Resource Bin = new("bin", CommonPermissions.All);
     public static readonly Resource BinGroup = new("bin-group", CommonPermissions.All);
+    public static readonly Resource Device = new("device", ["create", "read", "disable", "revoke"]);
     public static readonly Resource BinInstall = new("bin-install", ["create", "approve", "reject"]);
 }
 
@@ -102,7 +103,7 @@ public static class BinVentoryResources
 public class BinVentoryResourceCatalog : IResourceCatalog
 {
     public string ModuleName => "BinVentory";
-    public IReadOnlySet<Resource> All { get; } = FrozenSet.Create(Bin, BinGroup, BinInstall);
+    public IReadOnlySet<Resource> All { get; } = FrozenSet.Create(Bin, BinGroup, Device, BinInstall);
 }
 ```
 
@@ -237,7 +238,8 @@ enforced by persistence, which reports a second root as `User.RootAlreadyExists`
 
 ### `BinTelemetry` (VO)
 
-Bin can not support some kind of metrics. Maybe it's better to make something like `BinSettings` VO.
+Every measurement is nullable because the device fitted to the bin may not measure it. What a device can measure is
+`Device.Capabilities`; a reading carries only those fields.
 
 | Field               | Type           | Notes                                        |
 |---------------------|----------------|----------------------------------------------|
@@ -301,6 +303,157 @@ about either of them.
 Which side owns this contract is undecided, and stays undecided until TruckBrain's internals are. If routing ends up
 behind a wire protocol, this is a message and the mapping belongs at the boundary rather than on the aggregate; if it
 stays in-process, the interface is fine where it is.
+
+### `HardwareId` (VO)
+
+| Field   | Type     | Notes                                                              |
+|---------|----------|--------------------------------------------------------------------|
+| `Value` | `string` | `<chip>-<12 lowercase hex>`, e.g. `esp32s3-7cdfa1b2c3d4`; max `32` |
+
+The chip's factory base MAC, prefixed with the chip family. It is readable from a blank chip, so a device is registered
+before any firmware is on it, and the firmware reports the same value.
+
+### `Device`
+
+| Field             | Type                       | Notes                                                                  |
+|-------------------|----------------------------|------------------------------------------------------------------------|
+| `Id`              | `Guid`                     | Appears in MQTT topics                                                 |
+| `HardwareId`      | `HardwareId`               | Unique across all devices, retired ones included                       |
+| `Model`           | `string`                   | Hardware model, e.g. `bin-sensor-s3`; `SystemNameRules`, max `32`      |
+| `FirmwareVersion` | `string?`                  | Semantic version, refreshed from every `hello`                         |
+| `Capabilities`    | `IReadOnlySet<Capability>` | `FillLevel` \| `Temperature` \| `Smoke`                                |
+| `State`           | `DeviceState`              | See below                                                              |
+| `RegisteredBy`    | `Guid`                     | → `User`                                                               |
+| `Station`         | `string`                   | Bench that registered it, e.g. `bench-01`; `SystemNameRules`, max `32` |
+| `LastSeenAt`      | `DateTime?`                | Last message of any kind from the device                               |
+| `CreatedAt`       | `DateTime`                 |                                                                        |
+| `UpdatedAt`       | `DateTime`                 |                                                                        |
+| `RetiredAt`       | `DateTime?`                | Set once; a retired device never comes back                            |
+
+`DeviceState`: `Registered` \| `Flashed` \| `Provisioned` \| `Installed` \| `Disabled` \| `Retired` \| `Failed`.
+
+A device that arrives already flashed skips `Flashed`: its first `hello` moves it from `Registered` to `Provisioned`.
+
+States only move forward, with these exceptions:
+
+- any bench state (`Registered`, `Flashed`) may move to `Failed`, and registering a `Failed` device again moves it back
+  to `Registered` under the same `Id`;
+- closing an active installation moves `Installed` back to `Provisioned`;
+- `Provisioned` and `Installed` may move to `Disabled`. Enabling returns the device to `Installed` if it still has an
+  active installation, otherwise to `Provisioned`. A disabled device keeps its installation.
+
+`Retired` is final and reachable from every other state. Registering a `HardwareId` that is already known returns the
+existing device instead of creating one; registering a retired one is rejected as `Device.Retired`.
+
+A device's broker login is not part of the model; see `Device` in [domain-model.md](domain-model.md).
+
+### `BinInstall`
+
+| Field         | Type               | Notes                                                         |
+|---------------|--------------------|---------------------------------------------------------------|
+| `Id`          | `Guid`             |                                                               |
+| `DeviceId`    | `Guid`             | → `Device`                                                    |
+| `BinId`       | `Guid?`            | → `Bin`. Set at request, or on approval when `NewBin` is used |
+| `NewBin`      | `BinDraft?`        | The bin to create on approval, when installing onto a new one |
+| `Status`      | `BinInstallStatus` | `Pending` \| `Approved` \| `Rejected`                         |
+| `RequestedBy` | `Guid`             | → `User`                                                      |
+| `RequestedAt` | `DateTime`         |                                                               |
+| `DecidedBy`   | `Guid?`            | → `User`. Null while pending                                  |
+| `DecidedAt`   | `DateTime?`        | Null while pending                                            |
+| `RemovedAt`   | `DateTime?`        | When the device was taken off the bin                         |
+
+A request carries exactly one of `BinId` and `NewBin`. `BinDraft` (VO) holds what a new `Bin` needs: `GeoPoint`,
+`BinType`, `Volume?`, `LocationId?`. Approving a request with `NewBin` creates the bin and the installation
+together.
+
+An installation is **active** while it is `Approved` and `RemovedAt` is null. At most one active installation per bin
+and per device, and at most one `Pending` request per device. Approving moves the device to `Installed`; setting
+`RemovedAt` moves it back to `Provisioned`.
+
+## Sensorium
+
+The ingestion pipeline. It owns no aggregates; its state is a routing table it rebuilds from BinVentory's events, and
+the recent readings its noise filter needs.
+
+### `DeviceRoute` (read model)
+
+| Field          | Type                       | Notes                                  |
+|----------------|----------------------------|----------------------------------------|
+| `DeviceId`     | `Guid`                     | Key                                    |
+| `BinId`        | `Guid?`                    | Bin of the active installation, if any |
+| `Capabilities` | `IReadOnlySet<Capability>` | Fields a reading may carry             |
+
+Built from BinVentory's device and installation events and held in memory. A retired device is removed, so its messages
+are dropped like an unknown device's.
+
+### `ReadingWindow`
+
+The last few accepted readings per device, kept in memory only and lost on restart. A restart costs the filter its
+warm-up, not any data.
+
+### `BinReadingAccepted` (event)
+
+| Field      | Type           | Notes                 |
+|------------|----------------|-----------------------|
+| `BinId`    | `Guid`         | → `Bin`               |
+| `DeviceId` | `Guid`         | → `Device`            |
+| `Reading`  | `BinTelemetry` | Validated and cleaned |
+
+What Sensorium publishes for every reading it accepts. BinVentory updates `Bin.CurrentTelemetry` from it; TimeMachine,
+when enabled, appends it to `BinHistory`.
+
+## ChipTune
+
+Firmware builds and the network settings written to boards — on the flashing bench today, over the air later. Devices
+that arrive already flashed never touch it.
+
+### `FirmwareRelease`
+
+| Field         | Type                      | Notes                                               |
+|---------------|---------------------------|-----------------------------------------------------|
+| `Id`          | `Guid`                    |                                                     |
+| `Name`        | `string`                  | Firmware name, e.g. `bin-sensor`; `SystemNameRules` |
+| `Version`     | `string`                  | Semantic version; unique per `Model`                |
+| `Model`       | `string`                  | Hardware model it is built for                      |
+| `Chip`        | `string`                  | Chip family, e.g. `esp32s3`                         |
+| `Channel`     | `ReleaseChannel`          | `Stable` \| `Beta`                                  |
+| `Radios`      | `IReadOnlySet<RadioType>` | `WiFi` \| `Cellular` \| `LoRaWan`                   |
+| `Protocol`    | `int`                     | Serial provisioning protocol version                |
+| `Files`       | `FirmwareFile[]`          | `1`+, flashed in order                              |
+| `PublishedBy` | `Guid`                    | → `User`                                            |
+| `PublishedAt` | `DateTime`                |                                                     |
+
+Written once, never updated. `FirmwareFile` (VO): `Offset` (`uint`), `Path` (`string`), `Sha256` (`string`, 64 lowercase
+hex). Publishing is rejected when a stored file does not match its hash.
+
+### `ConnectivityProfile`
+
+| Field       | Type                   | Notes                                        |
+|-------------|------------------------|----------------------------------------------|
+| `Id`        | `Guid`                 |                                              |
+| `Name`      | `string`               | Unique; `SystemNameRules`, max `32`          |
+| `Type`      | `RadioType`            | `WiFi` \| `Cellular` \| `LoRaWan`            |
+| `Version`   | `int`                  | Starts at `1`, increments on every change    |
+| `Settings`  | `ConnectivitySettings` | Non-secret settings; shape depends on `Type` |
+| `Secret`    | `EncryptedSecret?`     | Encrypted at rest; reading it is audited     |
+| `CreatedAt` | `DateTime`             |                                              |
+| `UpdatedAt` | `DateTime`             |                                              |
+| `DeletedAt` | `DateTime?`            | Soft delete, 7-day retention                 |
+
+`ConnectivitySettings` (VO), one shape per type:
+
+| Type       | Settings                                       | `Secret`             |
+|------------|------------------------------------------------|----------------------|
+| `WiFi`     | `Ssid`, `Security` (`Wpa2Psk` \| `Wpa2EapTls`) | Pre-shared key       |
+| `Cellular` | `Apn`, `Username?`, `Rat` (`LteM` \| `NbIot`)  | APN password, if any |
+| `LoRaWan`  | `Region`, `JoinEui`                            | None                 |
+
+ChipTune declares its own resources:
+
+| Resource               | Permissions               |
+|------------------------|---------------------------|
+| `firmware`             | `read`, `publish`         |
+| `connectivity-profile` | `read`, `write`, `reveal` |
 
 ## TimeMachine
 
@@ -376,6 +529,11 @@ Markers: ⚪ planned · 🟡 partial, diverges from this document · 🟢 matche
 | `Bin`                                 | 🟡     | Diverges in several fields              |
 | `BinGroup`                            | ⚪     |                                         |
 | `IRoutingDestination`                 | ⚪     | Ownership undecided                     |
+| `HardwareId` / `Device`               | ⚪     |                                         |
+| `BinInstall`                          | ⚪     |                                         |
+| `FirmwareRelease`                     | ⚪     |                                         |
+| `ConnectivityProfile`                 | ⚪     |                                         |
+| `DeviceRoute` / `BinReadingAccepted`  | ⚪     |                                         |
 | `BinHistory`                          | ⚪     |                                         |
 | `BinCleaning`                         | 🟡     | Exists as `CleaningLog`                 |
 | `Alert`                               | 🟡     | `IsResolved` bool; no `ResolvedAt`/`By` |

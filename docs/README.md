@@ -25,9 +25,9 @@ Each document ends with an **Implementation status** table listing its entities 
 
 | Marker | Meaning                                                               |
 |--------|-----------------------------------------------------------------------|
-| ⚪     | Planned — described here, nothing in `src/` yet                       |
-| 🟡     | Partial — exists in `src/`, but diverges from what this document says |
-| 🟢     | Done — `src/` matches this document                                   |
+| ⚪      | Planned — described here, nothing in `src/` yet                       |
+| 🟡      | Partial — exists in `src/`, but diverges from what this document says |
+| 🟢      | Done — `src/` matches this document                                   |
 
 The rules that keep the tables useful:
 
@@ -49,8 +49,9 @@ doesn't.
 
 ## Contents
 
-| Document                                     | Covers                                            |
-|----------------------------------------------|---------------------------------------------------|
-| [domain-model.md](domain-model.md)           | Bounded contexts, aggregates, relationships       |
-| [data-model.md](data-model.md)               | Field-level entity and value object reference     |
-| [project-structure.md](project-structure.md) | Solution layout, project boundaries, dependencies |
+| Document                                         | Covers                                                                                                                                        |
+|--------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| [domain-model.md](domain-model.md)               | Bounded contexts, aggregates, relationships                                                                                                   |
+| [data-model.md](data-model.md)                   | Field-level entity and value object reference                                                                                                 |
+| [project-structure.md](project-structure.md)     | Solution layout, project boundaries, dependencies                                                                                             |
+| [device-provisioning.md](device-provisioning.md) | Flashing and registering devices: flow, hardware, API and CLI contracts; also as a page, [device-provisioning.html](device-provisioning.html) |

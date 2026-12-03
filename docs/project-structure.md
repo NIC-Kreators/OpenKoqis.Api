@@ -13,8 +13,9 @@ Solution layout, project boundaries, and the dependency rules between them.
 A **modular monolith**. One deployable host, with each Bounded Context from
 [domain-model.md](domain-model.md) as a self-contained module of four projects.
 
-The module boundary is what makes Geography and TimeMachine optional. Disabling a context is not a configuration flag
-threaded through the code — it is a module whose registration is not called. Nothing else has to know.
+The module boundary is what makes Geography, TimeMachine and ChipTune optional. Disabling a context is not a
+configuration flag threaded through the code — it is a module whose registration is not called. Nothing else has to
+know.
 
 ## Layout
 
@@ -32,8 +33,10 @@ src/
       OpenKoqis.Humans.Api/
     Geography/       (same four)
     BinVentory/      (same four)
+    Sensorium/       (same four)
     TimeMachine/     (same four)
     TruckBrain/      (same four)
+    ChipTune/        (same four)
 
   Host/
     OpenKoqis.Host/
@@ -48,7 +51,7 @@ Taking BinVentory as the example.
 ### `OpenKoqis.BinVentory.Domain`
 
 Entities, value objects, enums, domain events, and the invariants that protect them.
-`Bin`, `BinGroup`, `FillLevel`, `BinTelemetry`, `BinVolume`.
+`Bin`, `BinGroup`, `Device`, `BinInstall`, `FillLevel`, `BinTelemetry`, `BinVolume`, `HardwareId`.
 
 References **only** `Shared.Kernel`. No EF, no ASP.NET, no DI container, no other module. If this project needs a
 package reference to do its job, that's a signal the logic belongs a layer up.
@@ -136,10 +139,12 @@ The composition root, and the only project that references module `Api` projects
 builder.Services
     .AddHumans(config)
     .AddBinVentory(config)
+    .AddSensorium(config)
     .AddTruckBrain(config);
 
 if (config.GetValue<bool>("Modules:Geography"))   builder.Services.AddGeography(config);
 if (config.GetValue<bool>("Modules:TimeMachine")) builder.Services.AddTimeMachine(config);
+if (config.GetValue<bool>("Modules:ChipTune"))    builder.Services.AddChipTune(config);
 ```
 
 `ResourceRegistry` is built here, from every `IResourceCatalog` the registered modules contributed — which is why a
@@ -149,12 +154,29 @@ Holds `Program.cs`, configuration, and nothing else. No business logic ever land
 
 ### `OpenKoqis.AppHost`
 
-Aspire orchestration: Postgres, Keycloak, the TimeMachine store, the RouteEngine process, and the API itself, wired
-together with their connection strings and dependencies. Development and deployment topology — no domain code.
+Aspire orchestration: Postgres, Keycloak, the MQTT broker, the TimeMachine store, the RouteEngine process, and the API
+itself, wired together with their connection strings and dependencies. Development and deployment topology — no domain
+code.
 
 ### `OpenKoqis.ServiceDefaults`
 
 The Aspire defaults every service shares: OpenTelemetry, health checks, resilience handlers, service discovery.
+
+## Outside this solution
+
+The rest of OpenKoqis lives in its own repositories, each released on its own schedule. None of them references code
+from this solution; each depends only on a published contract.
+
+| Repository            | What it is                               | Talks to                  | Contract                                                                                      |
+|-----------------------|------------------------------------------|---------------------------|-----------------------------------------------------------------------------------------------|
+| `OpenKoqis.WebClient` | The dashboard                            | API                       | The published OpenAPI document; the `/hubs/devices` SignalR events                            |
+| `OpenKoqis.Cli`       | `openkoqis`, the provisioning bench tool | API, devices over USB     | The OpenAPI document; the serial protocol in [device-provisioning.md](device-provisioning.md) |
+| `OpenKoqis.Embedded`  | Firmware flashed onto the bin devices    | MQTT broker, CLI over USB | The hardware contract (HW-01 – HW-12) in [device-provisioning.md](device-provisioning.md)     |
+
+`OpenKoqis.Embedded` never calls the API. Its contract is with the broker — topics and payloads — and with the CLI's
+serial protocol; the API sees its output only through MQTT ingestion and the firmware releases published to ChipTune.
+A payload change in `OpenKoqis.Embedded` is therefore a contract change for this repository too, and it is specified
+in [device-provisioning.md](device-provisioning.md) before it is made in code.
 
 ## Dependency rules
 
@@ -180,8 +202,10 @@ point of this layout; untested boundaries are just a folder convention.
 | Humans module               | ⚪     |                                              |
 | Geography module            | ⚪     |                                              |
 | BinVentory module           | ⚪     |                                              |
+| Sensorium module            | ⚪     |                                              |
 | TimeMachine module          | ⚪     |                                              |
 | TruckBrain module           | ⚪     |                                              |
+| ChipTune module             | ⚪     |                                              |
 | `OpenKoqis.Host`            | 🟡     | `OpenKoqis.Api` is host + controllers + MQTT |
 | `OpenKoqis.AppHost`         | 🟡     | `OpenKoqis.Api.AppHost`; Mongo + Mosquitto   |
 | `OpenKoqis.ServiceDefaults` | 🟢     | `OpenKoqis.Api.ServiceDefaults`              |
