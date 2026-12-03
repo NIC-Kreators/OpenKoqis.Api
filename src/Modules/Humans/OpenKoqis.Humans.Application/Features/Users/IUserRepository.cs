@@ -1,5 +1,7 @@
 using OpenKoqis.Humans.Application.Persistence;
+using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users;
+using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Application.Features.Users;
 
@@ -13,17 +15,17 @@ public interface IUserRepository
     /// <summary>
     /// Returns the user with the given <paramref name="id"/>; <c>null</c> when there is none or it is soft-deleted.
     /// </summary>
-    Task<User?> GetUserWithId(Guid id, CancellationToken ct = default);
+    Task<User?> GetUserWithId(UserId id, CancellationToken ct = default);
 
     /// <summary>
     /// Returns the user with the given <paramref name="id"/>, soft-deleted or not; <c>null</c> when there is none.
     /// </summary>
-    Task<User?> GetUserWithIdIncludingDeleted(Guid id, CancellationToken ct = default);
+    Task<User?> GetUserWithIdIncludingDeleted(UserId id, CancellationToken ct = default);
 
     /// <summary>
     /// Returns the users assigned to the role <paramref name="roleId"/>, excluding soft-deleted ones.
     /// </summary>
-    Task<IReadOnlyList<User>> GetActiveUsersWithRole(Guid roleId, CancellationToken ct = default);
+    Task<IReadOnlyList<User>> GetActiveUsersWithRole(RoleId roleId, CancellationToken ct = default);
 
     /// <summary>
     /// Whether a root user is already persisted.

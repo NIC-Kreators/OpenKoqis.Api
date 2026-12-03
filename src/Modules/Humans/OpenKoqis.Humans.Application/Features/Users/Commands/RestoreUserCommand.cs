@@ -9,12 +9,13 @@ using OpenKoqis.Humans.Application.Services;
 using OpenKoqis.Humans.Application.Services.Errors;
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users;
+using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Application.Features.Users.Commands;
 
 public class RestoreUserCommandRequest : ICommand<ErrorOr<RestoreUserCommandResponse>>
 {
-    public required Guid Id { get; init; }
+    public required UserId Id { get; init; }
 }
 
 public record RestoreUserCommandResponse

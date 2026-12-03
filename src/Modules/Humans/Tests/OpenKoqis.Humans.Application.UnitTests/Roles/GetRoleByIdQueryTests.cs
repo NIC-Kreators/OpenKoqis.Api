@@ -5,6 +5,8 @@ using OpenKoqis.Humans.Application.Dto;
 using OpenKoqis.Humans.Application.Features.Roles;
 using OpenKoqis.Humans.Application.Features.Roles.Errors;
 using OpenKoqis.Humans.Application.Features.Roles.Queries;
+using OpenKoqis.Humans.Domain.Roles;
+using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Application.UnitTests.Roles;
 
@@ -14,12 +16,12 @@ public class GetRoleByIdQueryTests
 
     private GetRoleByIdQueryHandler CreateHandler() => new(_store);
 
-    private static RoleSummaryDto DtoOf(Guid id, int usersCount = 0) => new()
+    private static RoleSummaryDto DtoOf(RoleId id, int usersCount = 0) => new()
     {
         Id = id,
         Name = "Manager",
         Accesses = ["bins:read,write"],
-        CreatedBy = Guid.NewGuid(),
+        CreatedBy = UserId.New(),
         CreatedAt = new DateTime(2026, 5, 1, 10, 30, 0, DateTimeKind.Utc),
         UpdatedAt = new DateTime(2026, 5, 2, 10, 30, 0, DateTimeKind.Utc),
         UsersCount = usersCount,
@@ -32,7 +34,7 @@ public class GetRoleByIdQueryTests
     public async Task Handle_RoleExists_ReturnsStoreDtoUnchanged()
     {
         // Arrange
-        var id = Guid.NewGuid();
+        var id = RoleId.New();
         var dto = DtoOf(id);
         _store.GetRoleById(id, Arg.Any<CancellationToken>()).Returns(dto);
 
@@ -52,7 +54,7 @@ public class GetRoleByIdQueryTests
     public async Task Handle_RoleMissing_ReturnsNotFoundError()
     {
         // Arrange
-        var id = Guid.NewGuid();
+        var id = RoleId.New();
         _store.GetRoleById(id, Arg.Any<CancellationToken>()).Returns((RoleSummaryDto?)null);
 
         // Act
@@ -71,7 +73,7 @@ public class GetRoleByIdQueryTests
     public async Task Handle_RoleWithUsers_KeepsUsersCount()
     {
         // Arrange
-        var id = Guid.NewGuid();
+        var id = RoleId.New();
         _store.GetRoleById(id, Arg.Any<CancellationToken>()).Returns(DtoOf(id, usersCount: 3));
 
         // Act

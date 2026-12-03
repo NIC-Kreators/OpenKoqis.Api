@@ -31,7 +31,7 @@ public class CreateUserCommandRequest : ICommand<ErrorOr<CreateUserCommandRespon
 
     public string? Email { get; init; }
     public string? PhoneNumber { get; init; }
-    public Guid? RoleId { get; init; }
+    public RoleId? RoleId { get; init; }
 
     /// <summary>
     /// Accesses granted to the user directly, each written as <c>resource:permission,permission</c>.
@@ -82,7 +82,7 @@ public class CreateUserCommandHandler(
         if (request.DedicatedAccess.Count is 0)
             inputErrors.Add(UserErrors.AtLeastOneAccessShouldBeDefined);
 
-        if (request.RoleId == Guid.Empty)
+        if (request.RoleId == default(RoleId))
             inputErrors.Add(UserErrors.EmptyRoleId);
 
         if (inputErrors.Count is not 0)

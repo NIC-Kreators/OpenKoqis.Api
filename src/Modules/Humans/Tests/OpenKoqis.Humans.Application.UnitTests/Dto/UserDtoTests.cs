@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using OpenKoqis.Humans.Application.Dto;
+using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users;
 using OpenKoqis.Humans.Domain.Users.Types;
 using static OpenKoqis.Humans.Application.UnitTests.Fixtures;
@@ -90,7 +91,7 @@ public class UserDtoTests
     public void FromUser_AssignedRoleMissing_MapsRoleIdWithoutRoleName()
     {
         // Arrange
-        var roleId = Guid.NewGuid();
+        var roleId = RoleId.New();
         var user = RegularUser(roleId: roleId);
 
         // Act
@@ -108,7 +109,7 @@ public class UserDtoTests
     public void FromUser_RoleDiffersFromAssignedRole_Throws()
     {
         // Arrange
-        var user = RegularUser(roleId: Guid.NewGuid());
+        var user = RegularUser(roleId: RoleId.New());
         var otherRole = RoleWith();
 
         // Act

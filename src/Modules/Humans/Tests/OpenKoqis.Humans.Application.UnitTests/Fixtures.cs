@@ -5,6 +5,7 @@ using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users;
 using OpenKoqis.Humans.Domain.Users.Types;
 using OpenKoqis.Shared.Kernel.Access;
+using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Application.UnitTests;
 
@@ -25,7 +26,7 @@ internal static class Fixtures
     {
         Name = "Operators",
         Accesses = AccessesOf(accesses.Length > 0 ? accesses : ["bins:read"]),
-        CreatedBy = Guid.NewGuid(),
+        CreatedBy = UserId.New(),
     }).Value;
 
     public static Identity IdentityOf(string login = "ivan", string? id = null, bool isEnabled = true)
@@ -37,7 +38,7 @@ internal static class Fixtures
     public static User RegularUser(
         string login = "ivan",
         string identityId = "identity-1",
-        Guid? roleId = null,
+        RoleId? roleId = null,
         params string[] dedicatedAccess)
         => User.Create(new User.CreationAttributes
         {

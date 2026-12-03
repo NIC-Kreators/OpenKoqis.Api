@@ -184,7 +184,7 @@ public class CreateUserCommandTests
             FullName = "",
             Email = "not-an-email",
             PhoneNumber = "not-a-phone",
-            RoleId = Guid.Empty,
+            RoleId = default(RoleId),
             DedicatedAccess = ["bogus"],
         };
         var handler = CreateHandler();
@@ -276,7 +276,7 @@ public class CreateUserCommandTests
     public async Task Handle_EmptyRoleId_ReturnsEmptyRoleIdError()
     {
         // Arrange
-        var request = ValidRequest().WithRole(Guid.Empty);
+        var request = ValidRequest().WithRole(default(RoleId));
         var handler = CreateHandler();
 
         // Act
@@ -284,7 +284,7 @@ public class CreateUserCommandTests
 
         // Assert
         result.Errors.Select(e => e.Code).Should().Contain("User.EmptyRoleId");
-        await _roleRepository.DidNotReceive().GetRoleWithId(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _roleRepository.DidNotReceive().GetRoleWithId(Arg.Any<RoleId>(), Arg.Any<CancellationToken>());
         AssertNoIdentityProviderCalls();
         AssertNothingWritten();
     }
@@ -315,7 +315,7 @@ public class CreateUserCommandTests
     public async Task Handle_RoleNotFound_ReturnsRoleNotFoundWithoutIdentityProviderCall()
     {
         // Arrange
-        var roleId = Guid.NewGuid();
+        var roleId = RoleId.New();
         _roleRepository.GetRoleWithId(roleId, Arg.Any<CancellationToken>()).Returns((Role?)null);
         var request = ValidRequest().WithRole(roleId);
         var handler = CreateHandler();
@@ -1179,7 +1179,7 @@ file static class RequestExtensions
     public static CreateUserCommandRequest WithPassword(this CreateUserCommandRequest r, string? password)
         => Copy(r, password: password, passwordSet: true);
 
-    public static CreateUserCommandRequest WithRole(this CreateUserCommandRequest r, Guid? roleId)
+    public static CreateUserCommandRequest WithRole(this CreateUserCommandRequest r, RoleId? roleId)
         => Copy(r, roleId: roleId, roleSet: true);
 
     public static CreateUserCommandRequest WithAccess(this CreateUserCommandRequest r, params string[] access)
@@ -1191,7 +1191,7 @@ file static class RequestExtensions
         string? fullName = null,
         string? password = null,
         bool passwordSet = false,
-        Guid? roleId = null,
+        RoleId? roleId = null,
         bool roleSet = false,
         string[]? access = null)
         => new()

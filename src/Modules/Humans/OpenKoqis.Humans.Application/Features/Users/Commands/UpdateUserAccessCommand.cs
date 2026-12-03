@@ -11,6 +11,7 @@ using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users;
 using OpenKoqis.Humans.Domain.Users.Errors;
 using OpenKoqis.Shared.Kernel.Access;
+using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Application.Features.Users.Commands;
 
@@ -19,8 +20,8 @@ namespace OpenKoqis.Humans.Application.Features.Users.Commands;
 /// </summary>
 public class UpdateUserAccessCommandRequest : ICommand<ErrorOr<UpdateUserAccessCommandResponse>>
 {
-    public required Guid Id { get; init; }
-    public Guid? RoleId { get; init; }
+    public required UserId Id { get; init; }
+    public RoleId? RoleId { get; init; }
 
     /// <summary>
     /// Accesses granted to the user directly, each written as <c>resource:permission,permission</c>.
@@ -63,7 +64,7 @@ public class UpdateUserAccessCommandHandler(
         if (request.DedicatedAccess.Count is 0)
             inputErrors.Add(UserErrors.AtLeastOneAccessShouldBeDefined);
 
-        if (request.RoleId == Guid.Empty)
+        if (request.RoleId == default(RoleId))
             inputErrors.Add(UserErrors.EmptyRoleId);
 
         if (inputErrors.Count is not 0)

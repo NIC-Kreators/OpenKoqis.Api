@@ -12,6 +12,7 @@ using OpenKoqis.Humans.Application.Persistence;
 using OpenKoqis.Humans.Application.Services;
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users;
+using OpenKoqis.Shared.Kernel.Ids;
 using static OpenKoqis.Humans.Application.UnitTests.Fixtures;
 
 namespace OpenKoqis.Humans.Application.UnitTests.Users;
@@ -31,10 +32,10 @@ public class UpdateUserAccessCommandTests
         NullLogger<UpdateUserAccessCommandHandler>.Instance);
 
     private void SetupUser(User? user)
-        => _userRepository.GetUserWithId(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(user);
+        => _userRepository.GetUserWithId(Arg.Any<UserId>(), Arg.Any<CancellationToken>()).Returns(user);
 
     private void SetupRole(Role? role)
-        => _roleRepository.GetRoleWithId(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(role);
+        => _roleRepository.GetRoleWithId(Arg.Any<RoleId>(), Arg.Any<CancellationToken>()).Returns(role);
 
     private void SetupSaveSucceeds()
         => _unitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(Result.Success.ToErrorOr());
@@ -52,8 +53,8 @@ public class UpdateUserAccessCommandTests
     }
 
     private static UpdateUserAccessCommandRequest RequestFor(
-        Guid id,
-        Guid? roleId = null,
+        UserId id,
+        RoleId? roleId = null,
         params string[] dedicatedAccess)
         => new()
         {
@@ -70,7 +71,7 @@ public class UpdateUserAccessCommandTests
     public async Task Handle_ValidRequestWithRole_UpdatesUserSavesAndProjectsWithRole()
     {
         // Arrange
-        var user = RegularUser(roleId: Guid.NewGuid(), dedicatedAccess: "bins:read");
+        var user = RegularUser(roleId: RoleId.New(), dedicatedAccess: "bins:read");
         var role = RoleWith("bins:read");
         SetupUser(user);
         SetupRole(role);
@@ -98,7 +99,7 @@ public class UpdateUserAccessCommandTests
     public async Task Handle_RequestWithoutRole_ClearsRoleAndProjectsWithNull()
     {
         // Arrange
-        var user = RegularUser(roleId: Guid.NewGuid(), dedicatedAccess: "bins:read");
+        var user = RegularUser(roleId: RoleId.New(), dedicatedAccess: "bins:read");
         SetupUser(user);
         SetupSaveSucceeds();
         SetupProjectionSucceeds();
@@ -122,7 +123,7 @@ public class UpdateUserAccessCommandTests
     public async Task Handle_InvalidAccessString_ReturnsAccessErrorAndCallsNoPort()
     {
         // Arrange
-        var request = RequestFor(Guid.NewGuid(), null, "not-an-access");
+        var request = RequestFor(UserId.New(), null, "not-an-access");
 
         // Act
         var result = await CreateHandler().Handle(request, CancellationToken.None);
@@ -140,7 +141,7 @@ public class UpdateUserAccessCommandTests
     public async Task Handle_EmptyAccessList_ReturnsAtLeastOneAccessErrorAndCallsNoPort()
     {
         // Arrange
-        var request = new UpdateUserAccessCommandRequest { Id = Guid.NewGuid(), DedicatedAccess = [] };
+        var request = new UpdateUserAccessCommandRequest { Id = UserId.New(), DedicatedAccess = [] };
 
         // Act
         var result = await CreateHandler().Handle(request, CancellationToken.None);
@@ -158,7 +159,7 @@ public class UpdateUserAccessCommandTests
     public async Task Handle_EmptyRoleId_ReturnsEmptyRoleIdErrorAndCallsNoPort()
     {
         // Arrange
-        var request = RequestFor(Guid.NewGuid(), Guid.Empty, "users:write");
+        var request = RequestFor(UserId.New(), default(RoleId), "users:write");
 
         // Act
         var result = await CreateHandler().Handle(request, CancellationToken.None);
@@ -176,7 +177,7 @@ public class UpdateUserAccessCommandTests
     public async Task Handle_SeveralInvalidInputs_ReturnsAllErrorsAndCallsNoPort()
     {
         // Arrange
-        var request = RequestFor(Guid.NewGuid(), Guid.Empty, "not-an-access");
+        var request = RequestFor(UserId.New(), default(RoleId), "not-an-access");
 
         // Act
         var result = await CreateHandler().Handle(request, CancellationToken.None);
@@ -194,7 +195,7 @@ public class UpdateUserAccessCommandTests
     public async Task Handle_SeveralInvalidAccessStrings_ReturnsAllErrorsAndCallsNoPort()
     {
         // Arrange
-        var request = RequestFor(Guid.NewGuid(), null, "not-an-access", "also-not-an-access");
+        var request = RequestFor(UserId.New(), null, "not-an-access", "also-not-an-access");
 
         // Act
         var result = await CreateHandler().Handle(request, CancellationToken.None);
@@ -214,7 +215,7 @@ public class UpdateUserAccessCommandTests
         // Arrange
         SetupUser(null);
         SetupRole(RoleWith());
-        var request = RequestFor(Guid.NewGuid(), Guid.NewGuid(), "users:write");
+        var request = RequestFor(UserId.New(), RoleId.New(), "users:write");
 
         // Act
         var result = await CreateHandler().Handle(request, CancellationToken.None);
@@ -234,11 +235,11 @@ public class UpdateUserAccessCommandTests
     public async Task Handle_RoleNotFound_ReturnsRoleNotFoundAndDoesNotSaveOrProject()
     {
         // Arrange
-        var originalRoleId = Guid.NewGuid();
+        var originalRoleId = RoleId.New();
         var user = RegularUser(roleId: originalRoleId, dedicatedAccess: "bins:read");
         SetupUser(user);
         SetupRole(null);
-        var request = RequestFor(user.Id, Guid.NewGuid(), "users:write");
+        var request = RequestFor(user.Id, RoleId.New(), "users:write");
 
         // Act
         var result = await CreateHandler().Handle(request, CancellationToken.None);
@@ -383,7 +384,7 @@ public class UpdateUserAccessCommandTests
     public async Task Handle_RoleCleared_ReturnsNullRoleName()
     {
         // Arrange
-        var user = RegularUser(roleId: Guid.NewGuid(), dedicatedAccess: "bins:read");
+        var user = RegularUser(roleId: RoleId.New(), dedicatedAccess: "bins:read");
         SetupUser(user);
         SetupSaveSucceeds();
         SetupProjectionSucceeds();

@@ -12,7 +12,7 @@ namespace OpenKoqis.Humans.Application.Features.Roles.Commands;
 
 public class DeleteRoleCommandRequest : ICommand<ErrorOr<Deleted>>
 {
-    public required Guid Id { get; init; }
+    public required RoleId Id { get; init; }
 
     /// <summary>
     /// Deletes the role even when active users are assigned to it, unassigning them. Without it, such a deletion
@@ -86,7 +86,7 @@ public class DeleteRoleCommandHandler(
     /// Removes the projection of the role. Returns <c>false</c>, after logging the cause, when the projection returns
     /// errors or throws.
     /// </summary>
-    private async Task<bool> TryRemoveProjectionAsync(Guid roleId, CancellationToken cancellationToken)
+    private async Task<bool> TryRemoveProjectionAsync(RoleId roleId, CancellationToken cancellationToken)
     {
         try
         {

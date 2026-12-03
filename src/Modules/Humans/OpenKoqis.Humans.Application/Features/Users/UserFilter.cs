@@ -1,3 +1,5 @@
+using OpenKoqis.Humans.Domain.Roles;
+
 namespace OpenKoqis.Humans.Application.Features.Users;
 
 /// <summary>
@@ -14,7 +16,7 @@ public sealed record UserFilter
     /// <summary>
     /// The role users are assigned to; <c>null</c> matches every user.
     /// </summary>
-    public Guid? RoleId { get; init; }
+    public RoleId? RoleId { get; init; }
 
     /// <summary>
     /// <c>false</c> returns only active users, <c>true</c> only soft-deleted ones.

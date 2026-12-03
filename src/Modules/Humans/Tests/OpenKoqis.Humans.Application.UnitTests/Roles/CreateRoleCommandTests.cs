@@ -10,6 +10,7 @@ using OpenKoqis.Humans.Application.Persistence;
 using OpenKoqis.Humans.Application.Services;
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Roles.Errors;
+using OpenKoqis.Shared.Kernel.Ids;
 using static OpenKoqis.Humans.Application.UnitTests.Fixtures;
 
 namespace OpenKoqis.Humans.Application.UnitTests.Roles;
@@ -36,7 +37,7 @@ public class CreateRoleCommandTests
     {
         _accessProjection.RoleChanged(Arg.Any<Role>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success.ToErrorOr());
-        _accessProjection.RoleDeleted(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _accessProjection.RoleDeleted(Arg.Any<RoleId>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success.ToErrorOr());
     }
 
@@ -49,13 +50,13 @@ public class CreateRoleCommandTests
 
     private static CreateRoleCommandRequest RequestFor(
         string name = "Operators",
-        Guid? createdBy = null,
+        UserId? createdBy = null,
         params string[] accesses)
         => new()
         {
             Name = name,
             Accesses = accesses.Length > 0 ? accesses : ["bins:read"],
-            CreatedBy = createdBy ?? Guid.NewGuid(),
+            CreatedBy = createdBy ?? UserId.New(),
         };
 
     /// <summary>
@@ -70,7 +71,7 @@ public class CreateRoleCommandTests
         _roleRepository.Add(Arg.Do<Role>(r => added = r));
         SetupProjectionSucceeds();
         SetupSaveSucceeds();
-        var creator = Guid.NewGuid();
+        var creator = UserId.New();
         var request = RequestFor("  Operators  ", creator, "bins:read", "bins:write", "users:read");
 
         // Act
@@ -138,7 +139,7 @@ public class CreateRoleCommandTests
     public async Task Handle_EmptyAccessList_ReturnsAtLeastOneAccessErrorAndCallsNoPort()
     {
         // Arrange
-        var request = new CreateRoleCommandRequest { Name = "Operators", Accesses = [], CreatedBy = Guid.NewGuid() };
+        var request = new CreateRoleCommandRequest { Name = "Operators", Accesses = [], CreatedBy = UserId.New() };
 
         // Act
         var result = await CreateHandler().Handle(request, CancellationToken.None);
@@ -174,7 +175,7 @@ public class CreateRoleCommandTests
     public async Task Handle_EmptyCreatedBy_ReturnsCouldntDetermineCreatorAndCallsNoPort()
     {
         // Arrange
-        var request = RequestFor(createdBy: Guid.Empty);
+        var request = RequestFor(createdBy: default(UserId));
 
         // Act
         var result = await CreateHandler().Handle(request, CancellationToken.None);
@@ -192,7 +193,7 @@ public class CreateRoleCommandTests
     public async Task Handle_InvalidNameAndEmptyCreatedBy_ReturnsBothErrorsAndCallsNoPort()
     {
         // Arrange
-        var request = RequestFor("Op3rators", Guid.Empty);
+        var request = RequestFor("Op3rators", default(UserId));
 
         // Act
         var result = await CreateHandler().Handle(request, CancellationToken.None);
@@ -292,7 +293,7 @@ public class CreateRoleCommandTests
     {
         // Arrange
         SetupProjectionSucceeds();
-        _accessProjection.RoleDeleted(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _accessProjection.RoleDeleted(Arg.Any<RoleId>(), Arg.Any<CancellationToken>())
             .Returns(Error.Failure("Idp.Failed"));
         SetupSaveFails(RoleErrors.NameAlreadyExists("Operators"));
         var request = RequestFor();
@@ -313,7 +314,7 @@ public class CreateRoleCommandTests
     {
         // Arrange
         SetupProjectionSucceeds();
-        _accessProjection.RoleDeleted(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _accessProjection.RoleDeleted(Arg.Any<RoleId>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException());
         SetupSaveFails(RoleErrors.NameAlreadyExists("Operators"));
         var request = RequestFor();

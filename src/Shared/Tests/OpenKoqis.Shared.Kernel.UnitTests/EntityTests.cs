@@ -1,76 +1,65 @@
 using AwesomeAssertions;
+using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Shared.Kernel.UnitTests;
 
 public class EntityTests
 {
-    private sealed class Order(int id, string note) : Entity<int>(id)
+    private readonly record struct OrderId(int Value) : IEntityId<OrderId, int>;
+
+    private readonly record struct TagId(string Value) : IEntityId<TagId, string>;
+
+    private sealed class Order(OrderId id, string note) : Entity<OrderId>(id)
     {
         public string Note { get; } = note;
     }
 
-    private sealed class Invoice(int id) : Entity<int>(id);
+    private sealed class Invoice(OrderId id) : Entity<OrderId>(id);
 
-    private sealed class Ticket(Guid id) : Entity<Guid>(id);
+    private sealed class Ticket(UserId id) : Entity<UserId>(id);
 
-    private sealed class Tag(string id) : Entity<string>(id);
+    private sealed class Tag(TagId id) : Entity<TagId>(id);
 
     /// <summary>
-    /// A default <see langword="int"/> id is rejected with <see cref="ArgumentException"/> naming the <c>id</c> parameter.
+    /// A <c>default</c> id is rejected with <see cref="ArgumentException"/> naming the <c>id</c> parameter,
+    /// whatever value backs the id.
     /// </summary>
     [Test]
-    public void Constructor_DefaultIntId_Throws()
+    public void Constructor_DefaultId_Throws()
     {
         // Act
-        var act = () => new Order(0, "note");
+        Action[] acts =
+        [
+            () => _ = new Order(default, "note"),
+            () => _ = new Ticket(default),
+            () => _ = new Tag(default),
+        ];
 
         // Assert
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("id");
+        foreach (var act in acts)
+            act.Should().ThrowExactly<ArgumentException>().WithParameterName("id");
     }
 
     /// <summary>
-    /// <see cref="Guid.Empty"/> as an id is rejected with <see cref="ArgumentException"/> naming the <c>id</c> parameter.
-    /// </summary>
-    [Test]
-    public void Constructor_EmptyGuidId_Throws()
-    {
-        // Act
-        var act = () => new Ticket(Guid.Empty);
-
-        // Assert
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("id");
-    }
-
-    /// <summary>
-    /// A <see langword="null"/> reference-type id is rejected with an <see cref="ArgumentException"/>
-    /// naming the <c>id</c> parameter, not a <see cref="NullReferenceException"/>.
-    /// </summary>
-    [Test]
-    public void Constructor_NullReferenceId_Throws()
-    {
-        // Act
-        var act = () => new Tag(null!);
-
-        // Assert
-        act.Should().Throw<ArgumentException>().WithParameterName("id");
-    }
-
-    /// <summary>
-    /// Non-default ids of value and reference types are accepted.
+    /// Non-default ids backed by a number, a <see cref="Guid"/> and a string are accepted.
     /// </summary>
     [Test]
     public void Constructor_NonDefaultId_Succeeds()
     {
         // Arrange
-        var guid = Guid.NewGuid();
+        var orderId = new OrderId(1);
+        var userId = UserId.New();
+        var tagId = new TagId("urgent");
 
         // Act
-        var ticket = new Ticket(guid);
-        var tag = new Tag("urgent");
+        var order = new Order(orderId, "note");
+        var ticket = new Ticket(userId);
+        var tag = new Tag(tagId);
 
         // Assert
-        ticket.Id.Should().Be(guid);
-        tag.Id.Should().Be("urgent");
+        order.Id.Should().Be(orderId);
+        ticket.Id.Should().Be(userId);
+        tag.Id.Should().Be(tagId);
     }
 
     /// <summary>
@@ -81,8 +70,8 @@ public class EntityTests
     public void Equals_SameTypeAndId_ReturnsTrueRegardlessOfOtherState()
     {
         // Arrange
-        var left = new Order(1, "first");
-        var right = new Order(1, "second");
+        var left = new Order(new OrderId(1), "first");
+        var right = new Order(new OrderId(1), "second");
 
         // Act
         var typedEquals = left.Equals(right);
@@ -104,8 +93,8 @@ public class EntityTests
     public void Equals_SameTypeDifferentId_ReturnsFalse()
     {
         // Arrange
-        var left = new Order(1, "note");
-        var right = new Order(2, "note");
+        var left = new Order(new OrderId(1), "note");
+        var right = new Order(new OrderId(2), "note");
 
         // Act
         var typedEquals = left.Equals(right);
@@ -127,7 +116,7 @@ public class EntityTests
     public void Equals_SameInstance_ReturnsTrue()
     {
         // Arrange
-        var order = new Order(1, "note");
+        var order = new Order(new OrderId(1), "note");
 
         // Act
         var typedEquals = order.Equals(order);
@@ -145,7 +134,7 @@ public class EntityTests
     public void Equals_Null_ReturnsFalse()
     {
         // Arrange
-        var order = new Order(1, "note");
+        var order = new Order(new OrderId(1), "note");
         Order? nothing = null;
 
         // Act
@@ -190,8 +179,8 @@ public class EntityTests
     public void Equals_DifferentRuntimeTypeWithSameId_ReturnsFalse()
     {
         // Arrange
-        Entity<int> order = new Order(1, "note");
-        Entity<int> invoice = new Invoice(1);
+        Entity<OrderId> order = new Order(new OrderId(1), "note");
+        Entity<OrderId> invoice = new Invoice(new OrderId(1));
 
         // Act
         var objectEquals = order.Equals((object)invoice);
@@ -210,8 +199,8 @@ public class EntityTests
     public void TypedEquals_DifferentRuntimeTypeWithSameId_AgreesWithObjectEquals()
     {
         // Arrange
-        Entity<int> order = new Order(1, "note");
-        Entity<int> invoice = new Invoice(1);
+        Entity<OrderId> order = new Order(new OrderId(1), "note");
+        Entity<OrderId> invoice = new Invoice(new OrderId(1));
 
         // Act
         var typedEquals = order.Equals(invoice);
@@ -228,8 +217,8 @@ public class EntityTests
     public void GetHashCode_SameId_ReturnsSameHash()
     {
         // Arrange
-        var left = new Order(1, "first");
-        var right = new Order(1, "second");
+        var left = new Order(new OrderId(1), "first");
+        var right = new Order(new OrderId(1), "second");
 
         // Act
         var leftHash = left.GetHashCode();
@@ -246,7 +235,7 @@ public class EntityTests
     public void HashSet_EntitiesWithSameId_AreDeduplicated()
     {
         // Arrange
-        Order[] orders = [new(1, "first"), new(1, "second"), new(2, "third")];
+        Order[] orders = [new(new OrderId(1), "first"), new(new OrderId(1), "second"), new(new OrderId(2), "third")];
 
         // Act
         var set = new HashSet<Order>(orders);

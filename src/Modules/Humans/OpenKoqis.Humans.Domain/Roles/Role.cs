@@ -4,6 +4,7 @@ using OpenKoqis.Humans.Domain.Roles.Errors;
 using OpenKoqis.Humans.Domain.Users;
 using OpenKoqis.Shared.Kernel;
 using OpenKoqis.Shared.Kernel.Access;
+using OpenKoqis.Shared.Kernel.Ids;
 using OpenKoqis.Shared.Kernel.Rules;
 
 namespace OpenKoqis.Humans.Domain.Roles;
@@ -12,7 +13,7 @@ namespace OpenKoqis.Humans.Domain.Roles;
 /// A named, reusable set of <see cref="Access"/> entries that can be assigned to users.
 /// </summary>
 [DebuggerDisplay("{Name}")]
-public class Role : Entity<Guid>
+public class Role : Entity<RoleId>
 {
     /// <summary>
     /// Input for <see cref="Create"/>.
@@ -25,7 +26,7 @@ public class Role : Entity<Guid>
         /// <summary>
         /// Id of the <see cref="User"/> creating the role.
         /// </summary>
-        public required Guid CreatedBy { get; init; }
+        public required UserId CreatedBy { get; init; }
     }
 
     private HashSet<Access> _accesses = [];
@@ -40,12 +41,12 @@ public class Role : Entity<Guid>
     /// <summary>
     /// Id of the <see cref="User"/> who created the role.
     /// </summary>
-    public required Guid CreatedBy { get; init; }
+    public required UserId CreatedBy { get; init; }
 
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; private set; } = DateTime.UtcNow;
 
-    private Role() : base(Guid.CreateVersion7()) { }
+    private Role() : base(RoleId.New()) { }
 
     /// <summary>
     /// Creates a role, requiring a known creator, a valid name and at least one access.
@@ -55,7 +56,7 @@ public class Role : Entity<Guid>
     {
         List<Error> errors = [];
 
-        if (attributes.CreatedBy == Guid.Empty)
+        if (attributes.CreatedBy == default)
             errors.Add(RoleErrors.CouldntDetermineCreator);
 
         var trimmed = attributes.Name.Trim();

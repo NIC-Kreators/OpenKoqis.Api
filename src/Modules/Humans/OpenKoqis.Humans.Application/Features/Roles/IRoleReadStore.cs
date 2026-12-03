@@ -1,4 +1,5 @@
 using OpenKoqis.Humans.Application.Dto;
+using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Shared.Application.Dto;
 
 namespace OpenKoqis.Humans.Application.Features.Roles;
@@ -26,5 +27,5 @@ public interface IRoleReadStore
     /// <summary>
     /// Returns the role with the given <paramref name="id"/>; <c>null</c> when there is none.
     /// </summary>
-    Task<RoleSummaryDto?> GetRoleById(Guid id, CancellationToken ct = default);
+    Task<RoleSummaryDto?> GetRoleById(RoleId id, CancellationToken ct = default);
 }

@@ -112,6 +112,12 @@ authorization on bins without knowing bins exist.
 Keep it small. A type belongs here only when two modules genuinely need it; one module needing it means it belongs to
 that module.
 
+Entity ids follow the same rule. Every entity has its own id type (`readonly record struct XId(TValue Value) :
+IEntityId<XId, TValue>`, where `TValue` is whatever backs the id — `Guid` for the current entities), so ids of
+different entities cannot be compared or passed for one another. An id that another module
+stores — `UserId`, `LocationId` — lives in `Shared.Kernel.Ids`; an id only its own module uses — `RoleId` — lives next
+to its entity.
+
 ### `OpenKoqis.Shared.Api`
 
 Web-layer plumbing every module's `Api` project repeats otherwise: problem details, exception handling, the

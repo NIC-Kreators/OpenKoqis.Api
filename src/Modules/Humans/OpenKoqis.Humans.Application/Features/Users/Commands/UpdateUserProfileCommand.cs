@@ -5,6 +5,7 @@ using OpenKoqis.Humans.Application.Features.Roles;
 using OpenKoqis.Humans.Application.Features.Users.Errors;
 using OpenKoqis.Humans.Application.Persistence;
 using OpenKoqis.Humans.Domain.Users.Types;
+using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Application.Features.Users.Commands;
 
@@ -14,7 +15,7 @@ namespace OpenKoqis.Humans.Application.Features.Users.Commands;
 /// </summary>
 public class UpdateUserProfileCommandRequest : ICommand<ErrorOr<UpdateUserProfileCommandResponse>>
 {
-    public required Guid Id { get; init; }
+    public required UserId Id { get; init; }
     public required string FullName { get; init; }
     public string? Email { get; init; }
     public string? PhoneNumber { get; init; }

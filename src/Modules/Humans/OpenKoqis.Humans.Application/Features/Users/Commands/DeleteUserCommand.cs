@@ -4,12 +4,13 @@ using Microsoft.Extensions.Logging;
 using OpenKoqis.Humans.Application.Features.Users.Errors;
 using OpenKoqis.Humans.Application.Persistence;
 using OpenKoqis.Humans.Application.Services;
+using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Application.Features.Users.Commands;
 
 public class DeleteUserCommandRequest : ICommand<ErrorOr<Deleted>>
 {
-    public required Guid Id { get; init; }
+    public required UserId Id { get; init; }
 }
 
 /// <summary>
