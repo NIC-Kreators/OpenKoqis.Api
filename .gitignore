@@ -19,3 +19,6 @@ mosquitto.db
 # OS Specific "rubbish" files
 desktop.ini
 .DS_Store
+
+# Runtime logs
+*.log
