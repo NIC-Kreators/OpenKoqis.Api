@@ -39,4 +39,11 @@ public static class IdentityErrors
     public static Error EmptyPassword => Error.Validation(
         code: "Identity.EmptyPassword",
         description: "Password cannot be empty.");
+
+    /// <summary>
+    /// The identity provider rejected the password under its password policy.
+    /// </summary>
+    public static Error PasswordRejected(string reason) => Error.Validation(
+        code: "Identity.PasswordRejected",
+        description: $"The identity provider rejected the password: {reason}");
 }

@@ -1,0 +1,34 @@
+{
+  "realm": "openkoqis",
+  "enabled": true,
+  "clients": [
+    {
+      "clientId": "openkoqis-api",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${OPENKOQIS_API_CLIENT_SECRET}",
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-openkoqis-api",
+      "enabled": true,
+      "serviceAccountClientId": "openkoqis-api",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "query-clients",
+          "view-clients",
+          "manage-clients"
+        ]
+      }
+    }
+  ]
+}
