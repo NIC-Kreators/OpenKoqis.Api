@@ -36,11 +36,7 @@ public static class HumansInfrastructureExtensions
                     $"Connection string '{DatabaseConnectionStringName}' is not configured.");
             }
 
-            options
-                .UseNpgsql(
-                    connectionString,
-                    npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", HumansDbContext.Schema))
-                .UseSnakeCaseNamingConvention();
+            ConfigureDatabase(options, connectionString);
         });
 
         services.AddScoped<IHumansUnitOfWork, HumansUnitOfWork>();
@@ -55,11 +51,35 @@ public static class HumansInfrastructureExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        services.AddHttpClient<KeycloakApi>(
-            (sp, http) => http.BaseAddress = sp.GetRequiredService<IOptions<KeycloakOptions>>().Value.BaseUrl);
+        services.AddSingleton<KeycloakServiceToken>();
+        services.AddTransient<KeycloakServiceTokenHandler>();
+        services.AddHttpClient(KeycloakServiceToken.HttpClientName, ConfigureKeycloakClient);
+        services.AddHttpClient<KeycloakApi>(ConfigureKeycloakClient).AddHttpMessageHandler<KeycloakServiceTokenHandler>();
         services.AddTransient<IIdentityProvider>(sp => sp.GetRequiredService<KeycloakApi>());
         services.AddTransient<IAccessProjection>(sp => sp.GetRequiredService<KeycloakApi>());
 
         return services;
     }
+
+    /// <summary>
+    /// Addresses relative request paths under the Keycloak base URL, which may itself carry a path prefix.
+    /// </summary>
+    private static void ConfigureKeycloakClient(IServiceProvider services, HttpClient http)
+    {
+        var baseUrl = services.GetRequiredService<IOptions<KeycloakOptions>>().Value.BaseUrl;
+        var builder = new UriBuilder(baseUrl) { Path = baseUrl.AbsolutePath.TrimEnd('/') + "/" };
+
+        http.BaseAddress = builder.Uri;
+    }
+
+    /// <summary>
+    /// Points <paramref name="options"/> at the Humans database with the module's migrations history table and naming
+    /// convention; shared by the host and the design-time factory so both build the same model.
+    /// </summary>
+    internal static void ConfigureDatabase(DbContextOptionsBuilder options, string connectionString)
+        => options
+            .UseNpgsql(
+                connectionString,
+                npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", HumansDbContext.Schema))
+            .UseSnakeCaseNamingConvention();
 }

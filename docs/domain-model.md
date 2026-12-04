@@ -175,6 +175,25 @@ classDiagram
 credential of any kind; `User` keeps only the profile and authorization data that
 belong to this system, linked to a Keycloak subject.
 
+OpenKoqis works with the Keycloak it ships with, with no setup, and equally with a Keycloak the operator already runs:
+one shared with other services, or federated from LDAP. From any Keycloak it needs only:
+
+- four settings: base URL, realm, client id, client secret;
+- one confidential client with direct access grants and a service account. The service account holds the
+  `realm-management` roles `manage-users`, `view-users`, `query-users`, `query-clients`, `view-clients` and
+  `manage-clients`; fine-grained admin permissions can narrow it to that one client;
+- the realm's *Verify Profile* required action disabled, or first and last name optional in its user profile.
+  OpenKoqis creates identities without names, and Keycloak's default profile blocks their sign-in.
+
+It provisions no realm settings, mappers, realm roles or groups, and changes nothing outside its own client except the
+users themselves. A Keycloak user maps to an `Identity` whose login is the username when that is a valid `Login`,
+otherwise the email; a user with neither cannot be linked.
+
+Access reaches tokens as client roles of that client: one role per `resource:permission`, and one composite role
+`role-{id}` per `Role` holding its accesses. A user is mapped to its role's composite plus the roles of its dedicated
+access, and Keycloak's built-in `resource_access.{clientId}.roles` claim carries the result. Changing a role reaches
+every user assigned to it without touching them.
+
 **`Role`** — A named bundle of at least one `Access` entry, each pairing a resource
 with the permissions granted on it. Roles are a convenience for assigning the same
 access to many users, not the authorization mechanism itself — `Access` is. A role
@@ -406,9 +425,9 @@ Markers: ⚪ planned · 🟡 partial, diverges from this document · 🟢 matche
 | Context / Aggregate | Status | Notes                                                                       |
 |---------------------|--------|-----------------------------------------------------------------------------|
 | Shared kernel       | 🟡     | No coordinate types yet; no module declares `Resource`s                     |
-| Humans — `Identity` | ⚪      | Keycloak not integrated                                                     |
-| Humans — `Role`     | 🟢     | Domain only; not persisted or exposed                                       |
-| Humans — `User`     | 🟡     | Domain only; the live API still uses the legacy `User` with credentials     |
+| Humans — `Identity` | 🟡     | Keycloak adapter exists; no API exposes it                                  |
+| Humans — `Role`     | 🟢     | Persisted in Postgres and projected into Keycloak; not exposed by an API    |
+| Humans — `User`     | 🟡     | Persisted in Postgres; the live API still uses the legacy `User`            |
 | Geography           | ⚪      |                                                                             |
 | BinVentory          | 🟡     | `Bin` exists; no `BinGroup`, `Device` or `BinInstall`                       |
 | Sensorium           | 🟡     | Only an unstarted `MqttClientService`; no validation, routing or cleaning   |

@@ -20,7 +20,7 @@ public sealed class GarnetFixture : IAsyncInitializer, IAsyncDisposable
 
     private readonly IContainer _garnet = new ContainerBuilder(Image)
         .WithPortBinding(Port, assignRandomHostPort: true)
-        .WithWaitStrategy(Wait.ForUnixContainer().UntilExternalTcpPortIsAvailable(Port))
+        .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Ready to accept connections"))
         .Build();
 
     public string ConnectionString => $"{_garnet.Hostname}:{_garnet.GetMappedPublicPort(Port)}";

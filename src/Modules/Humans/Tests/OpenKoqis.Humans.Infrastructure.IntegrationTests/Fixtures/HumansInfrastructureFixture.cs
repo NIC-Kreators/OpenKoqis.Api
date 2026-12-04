@@ -28,7 +28,7 @@ public sealed class HumansInfrastructureFixture : IAsyncInitializer, IAsyncDispo
 
     private readonly IContainer _garnet = new ContainerBuilder(ContainerImages.Garnet)
         .WithPortBinding(GarnetPort, assignRandomHostPort: true)
-        .WithWaitStrategy(Wait.ForUnixContainer().UntilExternalTcpPortIsAvailable(GarnetPort))
+        .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Ready to accept connections"))
         .Build();
 
     private KeycloakAdmin? _keycloakAdmin;
@@ -78,9 +78,12 @@ public sealed class HumansInfrastructureFixture : IAsyncInitializer, IAsyncDispo
             await command.ExecuteNonQueryAsync();
         }
 
+        // Every test has its own database, so a connection pool would never be reused: it would only keep idle
+        // connections open after the test and exhaust the server's connection limit across the session.
         var databaseConnectionString = new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString())
         {
             Database = databaseName,
+            Pooling = false,
         }.ConnectionString;
 
         var options = KeycloakOptions;

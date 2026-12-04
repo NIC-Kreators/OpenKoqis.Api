@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using OpenKoqis.Humans.Application.Features.Roles;
 using OpenKoqis.Humans.Domain.Roles;
 
@@ -11,11 +12,9 @@ internal sealed class RoleRepository(HumansDbContext dbContext) : IRoleRepositor
     private readonly HumansDbContext _dbContext = dbContext;
 
     public Task<Role?> GetRoleWithId(RoleId id, CancellationToken ct = default)
-        => throw new NotImplementedException();
+        => _dbContext.Roles.FirstOrDefaultAsync(r => r.Id == id, ct);
 
-    public void Add(Role role)
-        => throw new NotImplementedException();
+    public void Add(Role role) => _dbContext.Roles.Add(role);
 
-    public void Remove(Role role)
-        => throw new NotImplementedException();
+    public void Remove(Role role) => _dbContext.Roles.Remove(role);
 }

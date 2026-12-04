@@ -57,7 +57,7 @@ public interface IIdentityProvider
     /// <summary>
     /// Creates an enabled identity with the given <paramref name="login"/> and <paramref name="password"/>.
     /// Fails with <see cref="IdentityErrors.AlreadyExists"/> when the login is taken, and with validation errors
-    /// when the password violates the provider's policy.
+    /// when the login or the password violates the provider's rules.
     /// </summary>
     Task<ErrorOr<Identity>> Create(Login login, string password, CancellationToken ct = default);
 

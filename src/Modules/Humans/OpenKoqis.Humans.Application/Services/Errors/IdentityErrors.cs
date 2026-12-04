@@ -41,6 +41,13 @@ public static class IdentityErrors
         description: "Password cannot be empty.");
 
     /// <summary>
+    /// The identity provider rejected <paramref name="login"/> under its own rules for usernames or emails.
+    /// </summary>
+    public static Error LoginRejected(Login login, string reason) => Error.Validation(
+        code: "Identity.LoginRejected",
+        description: $"The identity provider rejected the login '{login.Value}': {reason}");
+
+    /// <summary>
     /// The identity provider rejected the password under its password policy.
     /// </summary>
     public static Error PasswordRejected(string reason) => Error.Validation(

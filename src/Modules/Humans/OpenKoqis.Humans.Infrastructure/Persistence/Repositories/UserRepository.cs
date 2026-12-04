@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using OpenKoqis.Humans.Application.Features.Users;
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users;
@@ -13,23 +14,32 @@ internal sealed class UserRepository(HumansDbContext dbContext) : IUserRepositor
     private readonly HumansDbContext _dbContext = dbContext;
 
     public Task<User?> GetUserWithId(UserId id, CancellationToken ct = default)
-        => throw new NotImplementedException();
+        => _dbContext.Users.FirstOrDefaultAsync(u => u.Id == id && u.DeletedAt == null, ct);
 
     public Task<User?> GetUserWithIdIncludingDeleted(UserId id, CancellationToken ct = default)
-        => throw new NotImplementedException();
+        => _dbContext.Users.FirstOrDefaultAsync(u => u.Id == id, ct);
 
-    public Task<IReadOnlyList<User>> GetActiveUsersWithRole(RoleId roleId, CancellationToken ct = default)
-        => throw new NotImplementedException();
+    public async Task<IReadOnlyList<User>> GetActiveUsersWithRole(RoleId roleId, CancellationToken ct = default)
+        => await _dbContext.Users.Where(u => u.RoleId == roleId && u.DeletedAt == null).ToListAsync(ct);
 
     public Task<bool> IsRootAlreadyExists(CancellationToken ct = default)
-        => throw new NotImplementedException();
+        => _dbContext.Users.AnyAsync(u => u.IsRoot, ct);
 
     public Task<bool> IsIdentityLinked(string identityId, CancellationToken ct = default)
-        => throw new NotImplementedException();
+        => _dbContext.Users.AnyAsync(u => u.IdentityId == identityId, ct);
 
-    public Task<IReadOnlySet<string>> GetLinkedIdentityIds(IReadOnlyCollection<string> identityIds, CancellationToken ct = default)
-        => throw new NotImplementedException();
+    public async Task<IReadOnlySet<string>> GetLinkedIdentityIds(IReadOnlyCollection<string> identityIds, CancellationToken ct = default)
+    {
+        if (identityIds.Count == 0)
+            return new HashSet<string>();
 
-    public void Add(User user)
-        => throw new NotImplementedException();
+        var ids = identityIds.ToArray();
+
+        return await _dbContext.Users
+            .Where(u => ids.Contains(u.IdentityId))
+            .Select(u => u.IdentityId)
+            .ToHashSetAsync(ct);
+    }
+
+    public void Add(User user) => _dbContext.Users.Add(user);
 }

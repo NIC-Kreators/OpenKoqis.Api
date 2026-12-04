@@ -45,7 +45,7 @@ public record UserDto
     /// </summary>
     /// <param name="user">The user to map.</param>
     /// <param name="role">
-    /// The role the user is assigned to; <c>null</c> when the user has no role or the role no longer exists.
+    /// The role the user is assigned to; <c>null</c> when the user has no role.
     /// </param>
     /// <exception cref="ArgumentException"><paramref name="role"/> is not the role the user is assigned to.</exception>
     public static UserDto FromUser(User user, Role? role)

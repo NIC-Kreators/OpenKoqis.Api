@@ -514,27 +514,27 @@ the open questions in
 
 Markers: ⚪ planned · 🟡 partial, diverges from this document · 🟢 matches this document.
 
-| Type                                  | Status | Notes                                   |
-|---------------------------------------|--------|-----------------------------------------|
-| `Latitude` / `Longitude` / `GeoPoint` | ⚪     | Coordinates are loose primitives        |
-| `Entity` / `ValueObject` / rules      | 🟢     |                                         |
-| `Resource` / `IResourceCatalog`       | 🟡     | No `ModuleName`; no module catalogs yet |
-| `Access`                              | 🟢     |                                         |
-| `HumanName` / `Login`                 | 🟢     |                                         |
-| `Role`                                | 🟢     | Domain only; not persisted              |
-| `User`                                | 🟡     | Domain only; not persisted, no Keycloak |
-| `Location`                            | ⚪     |                                         |
-| `FillLevel` / `BinTelemetry`          | 🟡     | Present, not modelled as value objects  |
-| `BinVolume`                           | ⚪     |                                         |
-| `Bin`                                 | 🟡     | Diverges in several fields              |
-| `BinGroup`                            | ⚪     |                                         |
-| `IRoutingDestination`                 | ⚪     | Ownership undecided                     |
-| `HardwareId` / `Device`               | ⚪     |                                         |
-| `BinInstall`                          | ⚪     |                                         |
-| `FirmwareRelease`                     | ⚪     |                                         |
-| `ConnectivityProfile`                 | ⚪     |                                         |
-| `DeviceRoute` / `BinReadingAccepted`  | ⚪     |                                         |
-| `BinHistory`                          | ⚪     |                                         |
-| `BinCleaning`                         | 🟡     | Exists as `CleaningLog`                 |
-| `Alert`                               | 🟡     | `IsResolved` bool; no `ResolvedAt`/`By` |
-| `Route`                               | ⚪     | Shape undecided                         |
+| Type                                  | Status | Notes                                    |
+|---------------------------------------|--------|------------------------------------------|
+| `Latitude` / `Longitude` / `GeoPoint` | ⚪     | Coordinates are loose primitives         |
+| `Entity` / `ValueObject` / rules      | 🟢     |                                          |
+| `Resource` / `IResourceCatalog`       | 🟡     | No `ModuleName`; no module catalogs yet  |
+| `Access`                              | 🟢     |                                          |
+| `HumanName` / `Login`                 | 🟢     |                                          |
+| `Role`                                | 🟢     | Persisted in Postgres (`humans.roles`)   |
+| `User`                                | 🟡     | Persisted; soft deletes are never purged |
+| `Location`                            | ⚪     |                                          |
+| `FillLevel` / `BinTelemetry`          | 🟡     | Present, not modelled as value objects   |
+| `BinVolume`                           | ⚪     |                                          |
+| `Bin`                                 | 🟡     | Diverges in several fields               |
+| `BinGroup`                            | ⚪     |                                          |
+| `IRoutingDestination`                 | ⚪     | Ownership undecided                      |
+| `HardwareId` / `Device`               | ⚪     |                                          |
+| `BinInstall`                          | ⚪     |                                          |
+| `FirmwareRelease`                     | ⚪     |                                          |
+| `ConnectivityProfile`                 | ⚪     |                                          |
+| `DeviceRoute` / `BinReadingAccepted`  | ⚪     |                                          |
+| `BinHistory`                          | ⚪     |                                          |
+| `BinCleaning`                         | 🟡     | Exists as `CleaningLog`                  |
+| `Alert`                               | 🟡     | `IsResolved` bool; no `ResolvedAt`/`By`  |
+| `Route`                               | ⚪     | Shape undecided                          |

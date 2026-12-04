@@ -194,19 +194,21 @@ point of this layout; untested boundaries are just a folder convention.
 
 ## Implementation status
 
-| Item                        | Status | Notes                                        |
-|-----------------------------|--------|----------------------------------------------|
-| Modular layout              | ⚪     | `src/` is a flat four-project solution       |
-| `Shared.Kernel`             | ⚪     |                                              |
-| `Shared.Api`                | ⚪     |                                              |
-| Humans module               | ⚪     |                                              |
-| Geography module            | ⚪     |                                              |
-| BinVentory module           | ⚪     |                                              |
-| Sensorium module            | ⚪     |                                              |
-| TimeMachine module          | ⚪     |                                              |
-| TruckBrain module           | ⚪     |                                              |
-| ChipTune module             | ⚪     |                                              |
-| `OpenKoqis.Host`            | 🟡     | `OpenKoqis.Api` is host + controllers + MQTT |
-| `OpenKoqis.AppHost`         | 🟡     | `OpenKoqis.Api.AppHost`; Mongo + Mosquitto   |
-| `OpenKoqis.ServiceDefaults` | 🟢     | `OpenKoqis.Api.ServiceDefaults`              |
-| Architecture tests          | ⚪     | No test projects in the solution             |
+| Item                        | Status | Notes                                                                                 |
+|-----------------------------|--------|---------------------------------------------------------------------------------------|
+| Modular layout              | 🟡     | Humans and `Shared` follow it; everything else is still in the legacy layers           |
+| `Shared.Kernel`             | 🟡     | No coordinate types yet                                                               |
+| `Shared.Application`        | 🟢     | Ports shared by modules: unit of work, lock manager, pagination                       |
+| `Shared.Infrastructure`     | 🟢     | Lock manager over Garnet                                                              |
+| `Shared.Api`                | ⚪     |                                                                                       |
+| Humans module               | 🟡     | `Domain`, `Application`, `Infrastructure` (Postgres, Keycloak); no `Api`, not in host |
+| Geography module            | ⚪     |                                                                                       |
+| BinVentory module           | ⚪     |                                                                                       |
+| Sensorium module            | ⚪     |                                                                                       |
+| TimeMachine module          | ⚪     |                                                                                       |
+| TruckBrain module           | ⚪     |                                                                                       |
+| ChipTune module             | ⚪     |                                                                                       |
+| `OpenKoqis.Host`            | 🟡     | `OpenKoqis.Api` is host + controllers + MQTT                                          |
+| `OpenKoqis.AppHost`         | 🟡     | `OpenKoqis.Api.AppHost`; Mongo, Mosquitto, Postgres, Keycloak, Garnet                 |
+| `OpenKoqis.ServiceDefaults` | 🟢     | `OpenKoqis.Api.ServiceDefaults`                                                       |
+| Architecture tests          | ⚪     | Humans and `Shared` have unit and integration tests; no architecture tests            |

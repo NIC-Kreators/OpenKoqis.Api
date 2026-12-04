@@ -15,7 +15,6 @@ namespace OpenKoqis.Humans.Application.Features.Users;
 /// <item>It reads only the Humans module's own data. Data owned by another module comes through that module's public
 /// contract.</item>
 /// <item>It does not validate. Callers validate and normalize their input; the store applies it as given.</item>
-/// <item>A role id that points to no role yields <see cref="UserDto.RoleName"/> <c>null</c>.</item>
 /// </list>
 /// </remarks>
 public interface IUserReadStore
