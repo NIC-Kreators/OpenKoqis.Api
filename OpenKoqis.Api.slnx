@@ -17,10 +17,12 @@
   </Folder>
   <Folder Name="/Shared/">
     <Project Path="src/Shared/OpenKoqis.Shared.Application/OpenKoqis.Shared.Application.csproj" />
+    <Project Path="src/Shared/OpenKoqis.Shared.HttpApi/OpenKoqis.Shared.HttpApi.csproj" />
     <Project Path="src/Shared/OpenKoqis.Shared.Infrastructure/OpenKoqis.Shared.Infrastructure.csproj" />
     <Project Path="src/Shared/OpenKoqis.Shared.Kernel/OpenKoqis.Shared.Kernel.csproj" />
   </Folder>
   <Folder Name="/Shared/Tests/">
+    <Project Path="src/Shared/Tests/OpenKoqis.Shared.HttpApi.UnitTests/OpenKoqis.Shared.HttpApi.UnitTests.csproj" />
     <Project Path="src/Shared/Tests/OpenKoqis.Shared.Infrastructure.IntegrationTests/OpenKoqis.Shared.Infrastructure.IntegrationTests.csproj" />
     <Project Path="src/Shared/Tests/OpenKoqis.Shared.Kernel.UnitTests/OpenKoqis.Shared.Kernel.UnitTests.csproj" />
   </Folder>
