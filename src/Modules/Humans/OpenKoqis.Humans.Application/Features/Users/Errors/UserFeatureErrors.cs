@@ -14,6 +14,10 @@ public static class UserFeatureErrors
         code: "User.NotFound",
         description: $"No user with id '{id}' exists.");
 
+    public static Error NotFoundByIdentity(string identityId) => Error.NotFound(
+        code: "User.NotFoundByIdentity",
+        description: $"No active user is linked to identity '{identityId}'.");
+
     /// <summary>
     /// The user change was saved, but its access could not be pushed to the identity provider. The user's tokens
     /// don't carry the change yet; repeating the access update re-projects it. The user id is in the metadata

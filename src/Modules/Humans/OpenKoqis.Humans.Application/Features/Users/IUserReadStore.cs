@@ -28,4 +28,10 @@ public interface IUserReadStore
     /// Returns the user with the given <paramref name="id"/>, soft-deleted or not; <c>null</c> when there is none.
     /// </summary>
     Task<UserDto?> GetUserById(UserId id, CancellationToken ct = default);
+
+    /// <summary>
+    /// Returns the non-deleted user linked to the identity-provider account <paramref name="identityId"/>; <c>null</c>
+    /// when there is none.
+    /// </summary>
+    Task<UserDto?> GetActiveUserByIdentityId(string identityId, CancellationToken ct = default);
 }

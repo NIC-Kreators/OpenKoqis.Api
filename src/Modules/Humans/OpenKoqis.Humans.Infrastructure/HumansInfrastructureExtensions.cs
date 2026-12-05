@@ -11,6 +11,7 @@ using OpenKoqis.Humans.Infrastructure.Keycloak;
 using OpenKoqis.Humans.Infrastructure.Persistence;
 using OpenKoqis.Humans.Infrastructure.Persistence.ReadStores;
 using OpenKoqis.Humans.Infrastructure.Persistence.Repositories;
+using OpenKoqis.Shared.Application.Security;
 
 namespace OpenKoqis.Humans.Infrastructure;
 
@@ -44,6 +45,7 @@ public static class HumansInfrastructureExtensions
         services.AddScoped<IRoleRepository, RoleRepository>();
         services.AddScoped<IUserReadStore, UserReadStore>();
         services.AddScoped<IRoleReadStore, RoleReadStore>();
+        services.AddScoped<ICallerResolver, HumansCallerResolver>();
 
         services.AddOptions<HumansOptions>().Bind(configuration.GetSection(HumansOptions.SectionName));
         services.AddOptions<KeycloakOptions>()

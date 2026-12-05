@@ -13,6 +13,7 @@ using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users;
 using OpenKoqis.Humans.Domain.Users.Errors;
 using OpenKoqis.Humans.Domain.Users.Types;
+using OpenKoqis.Shared.Application.Security;
 using OpenKoqis.Shared.Kernel.Access;
 
 namespace OpenKoqis.Humans.Application.Features.Users.Commands;
@@ -37,6 +38,11 @@ public class CreateUserCommandRequest : ICommand<ErrorOr<CreateUserCommandRespon
     /// Accesses granted to the user directly, each written as <c>resource:permission,permission</c>.
     /// </summary>
     public required IReadOnlyList<string> DedicatedAccess { get; init; }
+
+    /// <summary>
+    /// The user creating the new user.
+    /// </summary>
+    public required Caller Actor { get; init; }
 }
 
 public record CreateUserCommandResponse
@@ -51,7 +57,9 @@ public record CreateUserCommandResponse
 /// disabled is given the request's password and enabled when <see cref="HumansOptions.IsIdentityCreationAllowed"/>
 /// is set, and fails with <see cref="IdentityErrors.Disabled(Login)"/> otherwise; if the user is then not saved, the
 /// identity is disabled again and never deleted. After the user is saved, its access is pushed through
-/// <see cref="IAccessProjection"/>.
+/// <see cref="IAccessProjection"/>. The actor may only hand out accesses their own access covers: every uncovered
+/// dedicated access or access of the role is returned as <see cref="CallerErrors.AccessNotCovered(Access)"/> before
+/// the identity provider is called.
 /// </summary>
 public class CreateUserCommandHandler(
     IHumansUnitOfWork unitOfWork,
@@ -88,6 +96,11 @@ public class CreateUserCommandHandler(
         if (inputErrors.Count is not 0)
             return inputErrors;
 
+        var uncovered = UncoveredBy(request.Actor, parsedAccesses.Select(a => a.Value));
+
+        if (uncovered.Count is not 0)
+            return uncovered;
+
         var login = parsedLogin.Value;
 
         Role? role = null;
@@ -98,6 +111,11 @@ public class CreateUserCommandHandler(
 
             if (role is null)
                 return RoleFeatureErrors.NotFound(roleId);
+
+            var uncoveredByRole = UncoveredBy(request.Actor, role.Accesses);
+
+            if (uncoveredByRole.Count is not 0)
+                return uncoveredByRole;
         }
 
         Identity? createdIdentity = null;
@@ -193,6 +211,9 @@ public class CreateUserCommandHandler(
                 await DisableUnlessLinkedAsync(enabledIdentityId);
         }
     }
+
+    private static List<Error> UncoveredBy(Caller actor, IEnumerable<Access> accesses)
+        => [.. accesses.Where(a => !actor.Covers(a)).Select(CallerErrors.AccessNotCovered)];
 
     /// <summary>
     /// Disables the identity again after a creation that was not saved, unless a persisted user is linked to it: the

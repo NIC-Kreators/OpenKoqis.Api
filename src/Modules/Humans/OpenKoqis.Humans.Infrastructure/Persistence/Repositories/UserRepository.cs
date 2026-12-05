@@ -28,6 +28,9 @@ internal sealed class UserRepository(HumansDbContext dbContext) : IUserRepositor
     public Task<bool> IsIdentityLinked(string identityId, CancellationToken ct = default)
         => _dbContext.Users.AnyAsync(u => u.IdentityId == identityId, ct);
 
+    public Task<bool> IsIdentityLinkedToActiveUser(string identityId, CancellationToken ct = default)
+        => _dbContext.Users.AnyAsync(u => u.IdentityId == identityId && u.DeletedAt == null, ct);
+
     public async Task<IReadOnlySet<string>> GetLinkedIdentityIds(IReadOnlyCollection<string> identityIds, CancellationToken ct = default)
     {
         if (identityIds.Count == 0)

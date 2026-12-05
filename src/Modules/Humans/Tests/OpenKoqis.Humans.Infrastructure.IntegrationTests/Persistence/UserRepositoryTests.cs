@@ -605,6 +605,66 @@ public class UserRepositoryTests : HumansIntegrationTest
     }
 
     /// <summary>
+    /// IsIdentityLinkedToActiveUser is true for the identity id of an active user.
+    /// </summary>
+    [Test]
+    public async Task IsIdentityLinkedToActiveUser_ActiveUserIdentity_ReturnsTrue()
+    {
+        // Arrange
+        await using var host = await Fixture.StartHostAsync();
+        var user = NewUser();
+        await SaveAsync(host, user);
+
+        // Act
+        await using var scope = host.NewScope();
+        var linked = await scope.ServiceProvider.GetRequiredService<IUserRepository>()
+            .IsIdentityLinkedToActiveUser(user.IdentityId);
+
+        // Assert
+        linked.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// IsIdentityLinkedToActiveUser is false for an identity id no user has.
+    /// </summary>
+    [Test]
+    public async Task IsIdentityLinkedToActiveUser_UnknownIdentity_ReturnsFalse()
+    {
+        // Arrange
+        await using var host = await Fixture.StartHostAsync();
+        await SaveAsync(host, NewUser());
+
+        // Act
+        await using var scope = host.NewScope();
+        var linked = await scope.ServiceProvider.GetRequiredService<IUserRepository>()
+            .IsIdentityLinkedToActiveUser($"identity-{Guid.NewGuid()}");
+
+        // Assert
+        linked.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// IsIdentityLinkedToActiveUser is false when the only user linked to the identity is soft-deleted.
+    /// </summary>
+    [Test]
+    public async Task IsIdentityLinkedToActiveUser_SoftDeletedUserIdentity_ReturnsFalse()
+    {
+        // Arrange
+        await using var host = await Fixture.StartHostAsync();
+        var user = NewUser();
+        user.Delete().IsError.Should().BeFalse();
+        await SaveAsync(host, user);
+
+        // Act
+        await using var scope = host.NewScope();
+        var linked = await scope.ServiceProvider.GetRequiredService<IUserRepository>()
+            .IsIdentityLinkedToActiveUser(user.IdentityId);
+
+        // Assert
+        linked.Should().BeFalse();
+    }
+
+    /// <summary>
     /// GetLinkedIdentityIds returns exactly the given identity ids that are linked, soft-deleted users' ones included
     /// and unknown ones left out.
     /// </summary>

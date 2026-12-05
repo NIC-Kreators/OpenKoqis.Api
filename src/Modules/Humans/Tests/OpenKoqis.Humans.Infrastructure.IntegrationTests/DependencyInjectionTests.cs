@@ -7,6 +7,7 @@ using OpenKoqis.Humans.Application.Features.Users;
 using OpenKoqis.Humans.Application.Persistence;
 using OpenKoqis.Humans.Application.Services;
 using OpenKoqis.Humans.Infrastructure.IntegrationTests.Fixtures;
+using OpenKoqis.Shared.Application.Security;
 using OpenKoqis.Shared.Application.Services;
 using OpenKoqis.Shared.Infrastructure;
 
@@ -35,6 +36,7 @@ public class DependencyInjectionTests : HumansIntegrationTest
             services.GetService<IRoleReadStore>(),
             services.GetService<IIdentityProvider>(),
             services.GetService<IAccessProjection>(),
+            services.GetService<ICallerResolver>(),
             services.GetService<ILockManager>(),
             services.GetService<IOptions<HumansOptions>>(),
         };

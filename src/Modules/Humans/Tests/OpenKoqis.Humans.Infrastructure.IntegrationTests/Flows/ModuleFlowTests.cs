@@ -12,6 +12,8 @@ using OpenKoqis.Humans.Application.Services.Errors;
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users.Errors;
 using OpenKoqis.Humans.Infrastructure.IntegrationTests.Fixtures;
+using OpenKoqis.Shared.Application.Security;
+using OpenKoqis.Shared.Kernel.Access;
 using OpenKoqis.Shared.Kernel.Ids;
 using static OpenKoqis.Humans.Infrastructure.IntegrationTests.Fixtures.TestData;
 
@@ -20,6 +22,11 @@ namespace OpenKoqis.Humans.Infrastructure.IntegrationTests.Flows;
 public class ModuleFlowTests : HumansIntegrationTest
 {
     private const string RootCreationConstraint = "RootAdminCreation";
+
+    /// <summary>
+    /// The root performing the flows' administrative commands, so the escalation guard never interferes.
+    /// </summary>
+    private static readonly Caller RootActor = new(UserId.New(), IsRoot: true, new HashSet<Access>());
 
     private static async Task<ErrorOr<CreateRootAdminCommandResponse>> CreateRootAsync(HumansTestHost host, string login)
     {
@@ -37,7 +44,7 @@ public class ModuleFlowTests : HumansIntegrationTest
         var handler = HumansTestHost.Create<CreateRoleCommandHandler>(scope);
 
         var result = await handler.Handle(
-            new CreateRoleCommandRequest { Name = UniqueRoleName(), Accesses = accesses, CreatedBy = UserId.New() },
+            new CreateRoleCommandRequest { Name = UniqueRoleName(), Accesses = accesses, Actor = RootActor },
             CancellationToken.None);
 
         result.IsError.Should().BeFalse();
@@ -61,6 +68,7 @@ public class ModuleFlowTests : HumansIntegrationTest
                 Password = Password,
                 RoleId = roleId,
                 DedicatedAccess = dedicatedAccess,
+                Actor = RootActor,
             },
             CancellationToken.None);
 
