@@ -6,6 +6,7 @@ builder.AddProject<Projects.OpenKoqis_Api>("openkoqis-api")
     .WithMongo(builder)
     .WithPostgres(builder)
     .WithMqtt(builder)
+    .WithGarnet(builder)
     .WithKeycloak(builder);
 
 builder.Build().Run();

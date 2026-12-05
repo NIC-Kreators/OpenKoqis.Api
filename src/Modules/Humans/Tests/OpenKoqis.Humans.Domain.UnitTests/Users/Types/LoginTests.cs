@@ -17,6 +17,7 @@ public class LoginTests
     [Arguments(" +7 (701) 123-45-67 ", typeof(PhoneNumber))]
     [Arguments("ivan", typeof(Username))]
     [Arguments(" ivan-2 ", typeof(Username))]
+    [Arguments("John.Doe", typeof(Username))]
     public void Parse_ValidInput_DetectsLoginKind(string raw, Type expected)
     {
         // Act
@@ -33,6 +34,7 @@ public class LoginTests
     [Arguments(" User@Example.com ", "user@example.com")]
     [Arguments(" +7 (701) 123-45-67 ", "+77011234567")]
     [Arguments(" ivan-2 ", "ivan-2")]
+    [Arguments(" John.Doe ", "john.doe")]
     public void Parse_ValidInput_StoresNormalizedValue(string raw, string expected)
     {
         // Act
@@ -96,7 +98,7 @@ public class LoginTests
     /// <see cref="LoginErrors.InvalidUsername"/>, not a generic error.
     /// </summary>
     [Test]
-    [Arguments("Ivan")]
+    [Arguments("iv")]
     [Arguments("ivan ivanov")]
     [Arguments("87011234567")]
     public void Parse_InvalidUsernameInput_ReturnsInvalidUsername(string raw)

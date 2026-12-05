@@ -14,8 +14,8 @@ public static class LoginErrors
 
     public static Error InvalidUsername => Error.Validation(
         code: "Login.InvalidUsername",
-        description: "Username should be between 1 and 32 symbols, start with a lowercase latin letter, "
-                     + "consist only of lowercase latin letters, digits and single hyphens, and not end with a hyphen.");
+        description: "Username should be between 3 and 64 symbols of latin letters, digits, '.', '_' and '-', "
+                     + "start with a letter and end with a letter or digit.");
 
     public static Error InvalidEmail => Error.Validation(
         code: "Login.InvalidEmail",

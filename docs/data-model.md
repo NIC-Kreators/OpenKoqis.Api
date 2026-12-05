@@ -170,7 +170,11 @@ What a user signs in with. Abstract, with exactly three kinds; `Login.Parse` pic
 |---------------|--------------------|----------------------------------------------------------|
 | `Email`       | input contains `@` | Trimmed, lowercased; `EmailRules`                        |
 | `PhoneNumber` | input starts `+`   | E.164, separators `' -.()'` stripped; `PhoneNumberRules` |
-| `Username`    | otherwise          | Trimmed; `SystemNameRules`, max `32`                     |
+| `Username`    | otherwise          | Trimmed, lowercased; `3`–`64` of `a-z0-9._-`, see below  |
+
+A `Username` starts with a letter and ends with a letter or digit. It accepts names that come from LDAP or other
+applications, such as `john.doe`, and fits Keycloak's own username limits. Starting with a letter keeps a phone number
+typed without its `+` from passing as a username.
 
 The kind is part of equality, so a username and an email with the same text are never equal.
 
@@ -514,27 +518,27 @@ the open questions in
 
 Markers: ⚪ planned · 🟡 partial, diverges from this document · 🟢 matches this document.
 
-| Type                                  | Status | Notes                                   |
-|---------------------------------------|--------|-----------------------------------------|
-| `Latitude` / `Longitude` / `GeoPoint` | ⚪     | Coordinates are loose primitives        |
-| `Entity` / `ValueObject` / rules      | 🟢     |                                         |
-| `Resource` / `IResourceCatalog`       | 🟡     | No `ModuleName`; no module catalogs yet |
-| `Access`                              | 🟢     |                                         |
-| `HumanName` / `Login`                 | 🟢     |                                         |
-| `Role`                                | 🟢     | Domain only; not persisted              |
-| `User`                                | 🟡     | Domain only; not persisted, no Keycloak |
-| `Location`                            | ⚪     |                                         |
-| `FillLevel` / `BinTelemetry`          | 🟡     | Present, not modelled as value objects  |
-| `BinVolume`                           | ⚪     |                                         |
-| `Bin`                                 | 🟡     | Diverges in several fields              |
-| `BinGroup`                            | ⚪     |                                         |
-| `IRoutingDestination`                 | ⚪     | Ownership undecided                     |
-| `HardwareId` / `Device`               | ⚪     |                                         |
-| `BinInstall`                          | ⚪     |                                         |
-| `FirmwareRelease`                     | ⚪     |                                         |
-| `ConnectivityProfile`                 | ⚪     |                                         |
-| `DeviceRoute` / `BinReadingAccepted`  | ⚪     |                                         |
-| `BinHistory`                          | ⚪     |                                         |
-| `BinCleaning`                         | 🟡     | Exists as `CleaningLog`                 |
-| `Alert`                               | 🟡     | `IsResolved` bool; no `ResolvedAt`/`By` |
-| `Route`                               | ⚪     | Shape undecided                         |
+| Type                                  | Status | Notes                                    |
+|---------------------------------------|--------|------------------------------------------|
+| `Latitude` / `Longitude` / `GeoPoint` | ⚪     | Coordinates are loose primitives         |
+| `Entity` / `ValueObject` / rules      | 🟢     |                                          |
+| `Resource` / `IResourceCatalog`       | 🟡     | No `ModuleName`; no module catalogs yet  |
+| `Access`                              | 🟢     |                                          |
+| `HumanName` / `Login`                 | 🟢     |                                          |
+| `Role`                                | 🟢     | Persisted in Postgres (`humans.roles`)   |
+| `User`                                | 🟡     | Persisted; soft deletes are never purged |
+| `Location`                            | ⚪     |                                          |
+| `FillLevel` / `BinTelemetry`          | 🟡     | Present, not modelled as value objects   |
+| `BinVolume`                           | ⚪     |                                          |
+| `Bin`                                 | 🟡     | Diverges in several fields               |
+| `BinGroup`                            | ⚪     |                                          |
+| `IRoutingDestination`                 | ⚪     | Ownership undecided                      |
+| `HardwareId` / `Device`               | ⚪     |                                          |
+| `BinInstall`                          | ⚪     |                                          |
+| `FirmwareRelease`                     | ⚪     |                                          |
+| `ConnectivityProfile`                 | ⚪     |                                          |
+| `DeviceRoute` / `BinReadingAccepted`  | ⚪     |                                          |
+| `BinHistory`                          | ⚪     |                                          |
+| `BinCleaning`                         | 🟡     | Exists as `CleaningLog`                  |
+| `Alert`                               | 🟡     | `IsResolved` bool; no `ResolvedAt`/`By`  |
+| `Route`                               | ⚪     | Shape undecided                          |

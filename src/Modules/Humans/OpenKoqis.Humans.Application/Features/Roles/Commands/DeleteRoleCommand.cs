@@ -23,9 +23,10 @@ public class DeleteRoleCommandRequest : ICommand<ErrorOr<Deleted>>
 
 /// <summary>
 /// Deletes a role. Active users assigned to it block the deletion unless it is forced, in which case they are
-/// unassigned in the same save and keep their dedicated access. Soft-deleted users keep the role id; restoring them
-/// unassigns it. The projection of the role is removed through <see cref="IAccessProjection"/> before the save; when
-/// that fails, nothing is saved and <see cref="RoleFeatureErrors.AccessProjectionFailed"/> is returned. When anything
+/// unassigned in the same save and keep their dedicated access. Soft-deleted users assigned to it are unassigned by the
+/// same save and come back without a role when restored. The projection of the role is removed through
+/// <see cref="IAccessProjection"/> before the save; when that fails, nothing is saved and
+/// <see cref="RoleFeatureErrors.AccessProjectionFailed"/> is returned. When anything
 /// after the projection fails to commit, the projection of the role is restored; a failure of that restoration is
 /// logged and does not replace the original outcome. Users that were assigned to the role then lack its access in the
 /// identity provider until their access is projected again, which is logged with their ids.

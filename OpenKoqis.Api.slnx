@@ -4,16 +4,20 @@
   <Folder Name="/Modules/Humans/">
     <Project Path="src/Modules/Humans/OpenKoqis.Humans.Application/OpenKoqis.Humans.Application.csproj" />
     <Project Path="src/Modules/Humans/OpenKoqis.Humans.Domain/OpenKoqis.Humans.Domain.csproj" />
+    <Project Path="src/Modules/Humans/OpenKoqis.Humans.Infrastructure/OpenKoqis.Humans.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/Modules/Humans/Tests/">
     <Project Path="src/Modules/Humans/Tests/OpenKoqis.Humans.Application.UnitTests/OpenKoqis.Humans.Application.UnitTests.csproj" />
     <Project Path="src/Modules/Humans/Tests/OpenKoqis.Humans.Domain.UnitTests/OpenKoqis.Humans.Domain.UnitTests.csproj" />
+    <Project Path="src/Modules/Humans/Tests/OpenKoqis.Humans.Infrastructure.IntegrationTests/OpenKoqis.Humans.Infrastructure.IntegrationTests.csproj" />
   </Folder>
   <Folder Name="/Shared/">
     <Project Path="src/Shared/OpenKoqis.Shared.Application/OpenKoqis.Shared.Application.csproj" />
+    <Project Path="src/Shared/OpenKoqis.Shared.Infrastructure/OpenKoqis.Shared.Infrastructure.csproj" />
     <Project Path="src/Shared/OpenKoqis.Shared.Kernel/OpenKoqis.Shared.Kernel.csproj" />
   </Folder>
   <Folder Name="/Shared/Tests/">
+    <Project Path="src/Shared/Tests/OpenKoqis.Shared.Infrastructure.IntegrationTests/OpenKoqis.Shared.Infrastructure.IntegrationTests.csproj" />
     <Project Path="src/Shared/Tests/OpenKoqis.Shared.Kernel.UnitTests/OpenKoqis.Shared.Kernel.UnitTests.csproj" />
   </Folder>
   <Project Path="src/OpenKoqis.Api.AppHost/OpenKoqis.Api.AppHost.csproj" />
