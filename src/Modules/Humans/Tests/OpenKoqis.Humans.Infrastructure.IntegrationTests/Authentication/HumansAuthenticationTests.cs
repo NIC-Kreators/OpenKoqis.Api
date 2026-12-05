@@ -4,7 +4,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OpenKoqis.Humans.Infrastructure.Authentication;
-using OpenKoqis.Humans.Infrastructure.IntegrationTests.Fixtures;
 using OpenKoqis.Humans.Infrastructure.Keycloak;
 using OpenKoqis.Shared.Infrastructure;
 

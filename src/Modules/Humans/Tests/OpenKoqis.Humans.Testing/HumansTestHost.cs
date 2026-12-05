@@ -1,10 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using OpenKoqis.Humans.Infrastructure;
 using OpenKoqis.Humans.Infrastructure.Persistence;
 using OpenKoqis.Shared.Infrastructure;
 
-namespace OpenKoqis.Humans.Infrastructure.IntegrationTests.Fixtures;
+namespace OpenKoqis.Humans.Testing;
 
 /// <summary>
 /// The Humans infrastructure as the host registers it, on a database of its own that is migrated on start.

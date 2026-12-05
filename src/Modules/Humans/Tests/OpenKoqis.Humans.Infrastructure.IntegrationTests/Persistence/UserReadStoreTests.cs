@@ -7,7 +7,6 @@ using OpenKoqis.Humans.Application.Persistence;
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users;
 using OpenKoqis.Humans.Domain.Users.Types;
-using OpenKoqis.Humans.Infrastructure.IntegrationTests.Fixtures;
 using OpenKoqis.Shared.Application.Dto;
 using OpenKoqis.Shared.Kernel.Ids;
 using static OpenKoqis.Humans.Infrastructure.IntegrationTests.Fixtures.TestData;

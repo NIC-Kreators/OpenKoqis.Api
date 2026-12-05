@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="AwesomeAssertions" Version="9.6.0" />
+        <PackageReference Include="Mediator.SourceGenerator" Version="3.0.2">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="11.0.0" />
+        <PackageReference Include="TUnit" Version="1.80.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\OpenKoqis.Humans.HttpApi\OpenKoqis.Humans.HttpApi.csproj" />
+        <ProjectReference Include="..\..\..\..\Shared\OpenKoqis.Shared.HttpApi\OpenKoqis.Shared.HttpApi.csproj" />
+        <ProjectReference Include="..\..\..\..\Shared\OpenKoqis.Shared.Infrastructure\OpenKoqis.Shared.Infrastructure.csproj" />
+        <ProjectReference Include="..\OpenKoqis.Humans.Testing\OpenKoqis.Humans.Testing.csproj" />
+    </ItemGroup>
+
+</Project>

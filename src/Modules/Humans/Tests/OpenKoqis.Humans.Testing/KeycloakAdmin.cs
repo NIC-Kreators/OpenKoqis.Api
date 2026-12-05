@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json.Nodes;
 
-namespace OpenKoqis.Humans.Infrastructure.IntegrationTests.Fixtures;
+namespace OpenKoqis.Humans.Testing;
 
 /// <summary>
 /// Talks to Keycloak as its master administrator, independently of the code under test: sets up the test realm the way

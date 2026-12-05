@@ -1,12 +1,14 @@
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Npgsql;
+using OpenKoqis.Humans.Infrastructure;
 using OpenKoqis.Humans.Infrastructure.Keycloak;
+using OpenKoqis.Shared.Infrastructure;
 using Testcontainers.Keycloak;
 using Testcontainers.PostgreSql;
 using TUnit.Core.Interfaces;
 
-namespace OpenKoqis.Humans.Infrastructure.IntegrationTests.Fixtures;
+namespace OpenKoqis.Humans.Testing;
 
 /// <summary>
 /// Postgres, Keycloak and Garnet containers shared by the whole test session. Every test starts its own
@@ -69,6 +71,18 @@ public sealed class HumansInfrastructureFixture : IAsyncInitializer, IAsyncDispo
     /// </summary>
     public async Task<HumansTestHost> StartHostAsync(Action<IDictionary<string, string?>>? configure = null)
     {
+        var configuration = BuildConfiguration(await CreateDatabaseAsync());
+
+        configure?.Invoke(configuration);
+
+        return await HumansTestHost.StartAsync(configuration);
+    }
+
+    /// <summary>
+    /// Creates an empty database for one test and returns its connection string.
+    /// </summary>
+    public async Task<string> CreateDatabaseAsync()
+    {
         var databaseName = $"test_{Guid.NewGuid():N}";
 
         await using (var connection = new NpgsqlConnection(_postgres.GetConnectionString()))
@@ -80,28 +94,31 @@ public sealed class HumansInfrastructureFixture : IAsyncInitializer, IAsyncDispo
 
         // Every test has its own database, so a connection pool would never be reused: it would only keep idle
         // connections open after the test and exhaust the server's connection limit across the session.
-        var databaseConnectionString = new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString())
+        return new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString())
         {
             Database = databaseName,
             Pooling = false,
         }.ConnectionString;
+    }
 
+    /// <summary>
+    /// The configuration an operator gives the Humans module for the shared containers and the database
+    /// <paramref name="databaseConnectionString"/>.
+    /// </summary>
+    public Dictionary<string, string?> BuildConfiguration(string databaseConnectionString)
+    {
         var options = KeycloakOptions;
 
-        var configuration = new Dictionary<string, string?>
+        return new Dictionary<string, string?>
         {
             [$"ConnectionStrings:{HumansInfrastructureExtensions.DatabaseConnectionStringName}"] = databaseConnectionString,
-            [$"ConnectionStrings:{Shared.Infrastructure.SharedInfrastructureExtensions.CacheConnectionStringName}"] = GarnetConnectionString,
+            [$"ConnectionStrings:{SharedInfrastructureExtensions.CacheConnectionStringName}"] = GarnetConnectionString,
             ["Humans:IsIdentityCreationAllowed"] = "true",
             [$"{KeycloakOptions.SectionName}:BaseUrl"] = options.BaseUrl.ToString(),
             [$"{KeycloakOptions.SectionName}:Realm"] = options.Realm,
             [$"{KeycloakOptions.SectionName}:ClientId"] = options.ClientId,
             [$"{KeycloakOptions.SectionName}:ClientSecret"] = options.ClientSecret,
         };
-
-        configure?.Invoke(configuration);
-
-        return await HumansTestHost.StartAsync(configuration);
     }
 
     public async ValueTask DisposeAsync()

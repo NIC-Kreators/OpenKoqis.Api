@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
-using OpenKoqis.Humans.Infrastructure.IntegrationTests.Fixtures;
 using OpenKoqis.Humans.Infrastructure.Persistence;
 
 namespace OpenKoqis.Humans.Infrastructure.IntegrationTests.Persistence;

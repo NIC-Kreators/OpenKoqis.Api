@@ -1,4 +1,4 @@
-namespace OpenKoqis.Humans.Infrastructure.IntegrationTests.Fixtures;
+namespace OpenKoqis.Humans.Testing;
 
 /// <summary>
 /// Base of every Humans integration test: gives access to the containers shared by the test session.

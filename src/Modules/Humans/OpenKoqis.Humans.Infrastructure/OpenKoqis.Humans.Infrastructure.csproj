@@ -33,6 +33,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="OpenKoqis.Humans.Infrastructure.IntegrationTests" />
+        <InternalsVisibleTo Include="OpenKoqis.Humans.Testing" />
     </ItemGroup>
 
 </Project>

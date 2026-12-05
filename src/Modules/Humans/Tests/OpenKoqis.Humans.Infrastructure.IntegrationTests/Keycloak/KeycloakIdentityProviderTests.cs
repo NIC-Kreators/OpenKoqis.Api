@@ -6,7 +6,6 @@ using OpenKoqis.Humans.Application.Dto;
 using OpenKoqis.Humans.Application.Services;
 using OpenKoqis.Humans.Application.Services.Errors;
 using OpenKoqis.Humans.Domain.Users.Types;
-using OpenKoqis.Humans.Infrastructure.IntegrationTests.Fixtures;
 using OpenKoqis.Shared.Application.Dto;
 using static OpenKoqis.Humans.Infrastructure.IntegrationTests.Fixtures.TestData;
 

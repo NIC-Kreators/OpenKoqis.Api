@@ -22,6 +22,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\OpenKoqis.Humans.Infrastructure\OpenKoqis.Humans.Infrastructure.csproj" />
         <ProjectReference Include="..\..\..\..\Shared\OpenKoqis.Shared.Infrastructure\OpenKoqis.Shared.Infrastructure.csproj" />
+        <ProjectReference Include="..\OpenKoqis.Humans.Testing\OpenKoqis.Humans.Testing.csproj" />
     </ItemGroup>
 
 </Project>

@@ -14,8 +14,10 @@
   <Folder Name="/Modules/Humans/Tests/">
     <Project Path="src/Modules/Humans/Tests/OpenKoqis.Humans.Application.UnitTests/OpenKoqis.Humans.Application.UnitTests.csproj" />
     <Project Path="src/Modules/Humans/Tests/OpenKoqis.Humans.Domain.UnitTests/OpenKoqis.Humans.Domain.UnitTests.csproj" />
+    <Project Path="src/Modules/Humans/Tests/OpenKoqis.Humans.HttpApi.IntegrationTests/OpenKoqis.Humans.HttpApi.IntegrationTests.csproj" />
     <Project Path="src/Modules/Humans/Tests/OpenKoqis.Humans.HttpApi.UnitTests/OpenKoqis.Humans.HttpApi.UnitTests.csproj" />
     <Project Path="src/Modules/Humans/Tests/OpenKoqis.Humans.Infrastructure.IntegrationTests/OpenKoqis.Humans.Infrastructure.IntegrationTests.csproj" />
+    <Project Path="src/Modules/Humans/Tests/OpenKoqis.Humans.Testing/OpenKoqis.Humans.Testing.csproj" />
   </Folder>
   <Folder Name="/Shared/">
     <Project Path="src/Shared/OpenKoqis.Shared.Application/OpenKoqis.Shared.Application.csproj" />
