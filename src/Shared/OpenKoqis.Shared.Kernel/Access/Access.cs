@@ -117,6 +117,33 @@ public class Access : ValueObject
             }))
             .ToHashSet();
 
+    /// <summary>
+    /// Checks whether this access grants <paramref name="permission"/> on <paramref name="resource"/>.
+    /// A <c>*</c> in the stored names matches any run of characters, including the empty run; the arguments are
+    /// lowercased and trimmed before matching.
+    /// </summary>
+    /// <example>
+    /// {"bin*", ["read"]} allows ("bin-group", "read") but not ("xbin", "read") or ("bin", "write").
+    /// </example>
+    public bool Allows(string resource, string permission)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(resource);
+        ArgumentException.ThrowIfNullOrWhiteSpace(permission);
+
+        var normalizedResource = resource.ToLowerInvariant().Trim();
+
+        if (!Glob.IsMatch(Resource, normalizedResource))
+            return false;
+
+        var normalizedPermission = permission.ToLowerInvariant().Trim();
+
+        foreach (var pattern in Permissions)
+            if (Glob.IsMatch(pattern, normalizedPermission))
+                return true;
+
+        return false;
+    }
+
     protected override IEnumerable<object> GetEqualityComponents()
     {
         yield return Resource;
