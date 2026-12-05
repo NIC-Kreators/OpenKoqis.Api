@@ -28,6 +28,14 @@ public class KeycloakIdentityProviderTests : HumansIntegrationTest
         return created.Value;
     }
 
+    /// <summary>
+    /// A username Keycloak accepts that is not a valid OpenKoqis login: it starts with a digit.
+    /// </summary>
+    private static string NotALoginUsername(string? prefix = null) => $"9{prefix ?? UniqueLetters(8)}.{UniqueLetters(8)}";
+
+    /// <summary>
+    /// Creates a user outside OpenKoqis; by default with an LDAP-style dotted username such as <c>john.doe</c>.
+    /// </summary>
     private async Task<(string Id, string Username, string Email)> CreateForeignUserAsync(string? username = null)
     {
         username ??= $"{UniqueLetters(8)}.{UniqueLetters(8)}";
@@ -254,15 +262,40 @@ public class KeycloakIdentityProviderTests : HumansIntegrationTest
     }
 
     /// <summary>
-    /// A user created outside OpenKoqis with a username that is not a valid login is found by its email, and the
-    /// identity's login is that email.
+    /// A user created outside OpenKoqis with an LDAP-style dotted username is found by that username, and the
+    /// identity's login is the username.
     /// </summary>
     [Test]
-    public async Task FindByLogin_ForeignUserByEmail_ReturnsIdentityWithEmailLogin()
+    public async Task FindByLogin_ForeignUserWithDottedUsername_ReturnsIdentityWithUsernameLogin()
     {
         // Arrange
         await using var host = await Fixture.StartHostAsync();
         var foreign = await CreateForeignUserAsync();
+        var login = LoginOf(foreign.Username);
+        Identity? found;
+
+        // Act
+        await using (var scope = host.NewScope())
+            found = await ProviderOf(scope).FindByLogin(login);
+
+        // Assert
+        found.Should().NotBeNull();
+        found!.Id.Should().Be(foreign.Id);
+        found.Login.Should().BeOfType<Username>();
+        found.Login.Should().Be(login);
+        found.IsEnabled.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// A user created outside OpenKoqis with a username that is not a valid login is found by its email, and the
+    /// identity's login is that email.
+    /// </summary>
+    [Test]
+    public async Task FindByLogin_ForeignUserWithInvalidUsernameByEmail_ReturnsIdentityWithEmailLogin()
+    {
+        // Arrange
+        await using var host = await Fixture.StartHostAsync();
+        var foreign = await CreateForeignUserAsync(NotALoginUsername());
         var login = LoginOf(foreign.Email);
         Identity? found;
 
@@ -423,16 +456,41 @@ public class KeycloakIdentityProviderTests : HumansIntegrationTest
     }
 
     /// <summary>
-    /// A user created outside OpenKoqis is found by a fragment of its username and comes back with its email as the
-    /// login.
+    /// A user created outside OpenKoqis with an LDAP-style dotted username is found by a fragment of it and comes back
+    /// with the username as the login.
     /// </summary>
     [Test]
-    public async Task SearchByLogin_ForeignUserByUsernameFragment_ReturnsIdentityWithEmailLogin()
+    public async Task SearchByLogin_ForeignUserWithDottedUsername_ReturnsIdentityWithUsernameLogin()
     {
         // Arrange
         await using var host = await Fixture.StartHostAsync();
         var first = UniqueLetters(10);
         var foreign = await CreateForeignUserAsync($"{first}.{UniqueLetters(8)}");
+        PaginatedResponseDto<Identity> page;
+
+        // Act
+        await using (var scope = host.NewScope())
+            page = await ProviderOf(scope).SearchByLogin(first);
+
+        // Assert
+        var identity = page.Data.Should().ContainSingle().Subject;
+        identity.Id.Should().Be(foreign.Id);
+        identity.Login.Should().BeOfType<Username>();
+        identity.Login.Should().Be(LoginOf(foreign.Username));
+        identity.IsEnabled.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// A user created outside OpenKoqis with a username that is not a valid login is found by a fragment of that
+    /// username and comes back with its email as the login.
+    /// </summary>
+    [Test]
+    public async Task SearchByLogin_ForeignUserWithInvalidUsername_ReturnsIdentityWithEmailLogin()
+    {
+        // Arrange
+        await using var host = await Fixture.StartHostAsync();
+        var first = UniqueLetters(10);
+        var foreign = await CreateForeignUserAsync(NotALoginUsername(first));
         PaginatedResponseDto<Identity> page;
 
         // Act
@@ -519,14 +577,35 @@ public class KeycloakIdentityProviderTests : HumansIntegrationTest
     }
 
     /// <summary>
-    /// A user created outside OpenKoqis can sign in with its email login.
+    /// A user created outside OpenKoqis with an LDAP-style dotted username can sign in with that username.
+    /// </summary>
+    [Test]
+    public async Task RequestTokens_ForeignUserWithDottedUsername_ReturnsTokens()
+    {
+        // Arrange
+        await using var host = await Fixture.StartHostAsync();
+        var foreign = await CreateForeignUserAsync();
+        ErrorOr<TokensDto> result;
+
+        // Act
+        await using (var scope = host.NewScope())
+            result = await ProviderOf(scope).RequestTokens(LoginOf(foreign.Username), Password);
+
+        // Assert
+        result.IsError.Should().BeFalse();
+        result.Value.AccessToken.Should().NotBeNullOrEmpty();
+        result.Value.RefreshToken.Should().NotBeNullOrEmpty();
+    }
+
+    /// <summary>
+    /// A user created outside OpenKoqis with a username that is not a valid login can sign in with its email.
     /// </summary>
     [Test]
     public async Task RequestTokens_ForeignUserWithEmailLogin_ReturnsTokens()
     {
         // Arrange
         await using var host = await Fixture.StartHostAsync();
-        var foreign = await CreateForeignUserAsync();
+        var foreign = await CreateForeignUserAsync(NotALoginUsername());
         ErrorOr<TokensDto> result;
 
         // Act

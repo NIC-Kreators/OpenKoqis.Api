@@ -85,8 +85,8 @@ public sealed class KeycloakAdmin(HttpClient http, string adminUsername, string 
     }
 
     /// <summary>
-    /// Creates a user the way another application or an LDAP federation would, bypassing OpenKoqis: a dotted username
-    /// that is not a valid OpenKoqis login, with a verified email and first and last names. Returns the user's id.
+    /// Creates a user the way another application or an LDAP federation would, bypassing OpenKoqis: any username
+    /// Keycloak accepts, with a verified email and first and last names. Returns the user's id.
     /// </summary>
     public async Task<string> CreateForeignUserAsync(string username, string email, string password)
     {

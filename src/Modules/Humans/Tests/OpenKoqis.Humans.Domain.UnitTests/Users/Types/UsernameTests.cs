@@ -7,12 +7,19 @@ namespace OpenKoqis.Humans.Domain.UnitTests.Users.Types;
 public class UsernameTests
 {
     /// <summary>
-    /// A valid kebab-case username is stored trimmed.
+    /// A valid username is stored trimmed and lowercased; dots, underscores and hyphens are allowed inside it, as in
+    /// usernames that come from LDAP or other applications.
     /// </summary>
     [Test]
     [Arguments("ivan", "ivan")]
     [Arguments("  ivan-ivanov2  ", "ivan-ivanov2")]
-    public void Parse_ValidUsername_StoresTrimmedValue(string raw, string expected)
+    [Arguments("john.doe", "john.doe")]
+    [Arguments("john_doe", "john_doe")]
+    [Arguments("j.r.r_tolkien-3", "j.r.r_tolkien-3")]
+    [Arguments("ivan--ivanov", "ivan--ivanov")]
+    [Arguments("Ivan", "ivan")]
+    [Arguments(" John.Doe ", "john.doe")]
+    public void Parse_ValidUsername_StoresTrimmedLowercasedValue(string raw, string expected)
     {
         // Act
         var result = Username.Parse(raw);
@@ -22,13 +29,15 @@ public class UsernameTests
     }
 
     /// <summary>
-    /// A username of exactly 32 characters, the maximum, is accepted.
+    /// Usernames of exactly 3 and 64 characters, the minimum and the maximum, are accepted.
     /// </summary>
     [Test]
-    public void Parse_UsernameOf32Characters_Succeeds()
+    [Arguments(3)]
+    [Arguments(64)]
+    public void Parse_UsernameOfBoundaryLength_Succeeds(int length)
     {
         // Arrange
-        var raw = new string('a', 32);
+        var raw = new string('a', length);
 
         // Act
         var result = Username.Parse(raw);
@@ -54,19 +63,27 @@ public class UsernameTests
     }
 
     /// <summary>
-    /// Input that is not lowercase kebab-case of at most 32 characters returns <see cref="LoginErrors.InvalidUsername"/>;
-    /// uppercase letters are rejected rather than lowercased, and '*' is not allowed.
+    /// Input that is shorter than 3 or longer than 64 characters, contains anything but latin letters, digits, '.',
+    /// '_' and '-', does not start with a letter, or does not end with a letter or digit returns
+    /// <see cref="LoginErrors.InvalidUsername"/>.
     /// </summary>
     [Test]
-    [Arguments("Ivan")]
+    [Arguments("a")]
+    [Arguments("ab")]
     [Arguments("1ivan")]
+    [Arguments("87011234567")]
+    [Arguments(".ivan")]
+    [Arguments("_ivan")]
+    [Arguments("-ivan")]
+    [Arguments("ivan.")]
+    [Arguments("ivan_")]
     [Arguments("ivan-")]
-    [Arguments("ivan--ivanov")]
-    [Arguments("ivan_ivanov")]
     [Arguments("ivan*")]
     [Arguments("ivan ivanov")]
+    [Arguments("ivan@example")]
+    [Arguments("ivan+1")]
     [Arguments("иван")]
-    [Arguments("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
+    [Arguments("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
     public void Parse_InvalidUsername_ReturnsInvalidUsername(string raw)
     {
         // Act

@@ -170,7 +170,11 @@ What a user signs in with. Abstract, with exactly three kinds; `Login.Parse` pic
 |---------------|--------------------|----------------------------------------------------------|
 | `Email`       | input contains `@` | Trimmed, lowercased; `EmailRules`                        |
 | `PhoneNumber` | input starts `+`   | E.164, separators `' -.()'` stripped; `PhoneNumberRules` |
-| `Username`    | otherwise          | Trimmed; `SystemNameRules`, max `32`                     |
+| `Username`    | otherwise          | Trimmed, lowercased; `3`–`64` of `a-z0-9._-`, see below  |
+
+A `Username` starts with a letter and ends with a letter or digit. It accepts names that come from LDAP or other
+applications, such as `john.doe`, and fits Keycloak's own username limits. Starting with a letter keeps a phone number
+typed without its `+` from passing as a username.
 
 The kind is part of equality, so a username and an email with the same text are never equal.
 
