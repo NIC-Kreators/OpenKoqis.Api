@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using ErrorOr;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.JsonWebTokens;
 using OpenKoqis.Humans.Application.Dto;
 using OpenKoqis.Humans.Application.Services;
 using OpenKoqis.Humans.Application.Services.Errors;
@@ -574,6 +575,32 @@ public class KeycloakIdentityProviderTests : HumansIntegrationTest
         result.IsError.Should().BeFalse();
         result.Value.AccessToken.Should().NotBeNullOrEmpty();
         result.Value.RefreshToken.Should().NotBeNullOrEmpty();
+    }
+
+    /// <summary>
+    /// The access token is issued for the OpenKoqis client and its subject is the identity id.
+    /// </summary>
+    [Test]
+    public async Task RequestTokens_ValidCredentials_AccessTokenCarriesAudienceAndIdentityIdAsSubject()
+    {
+        // Arrange
+        await using var host = await Fixture.StartHostAsync();
+        var login = LoginOf(UniqueUsername());
+        Identity identity;
+        ErrorOr<TokensDto> result;
+
+        await using (var scope = host.NewScope())
+            identity = await CreateIdentityAsync(ProviderOf(scope), login);
+
+        // Act
+        await using (var scope = host.NewScope())
+            result = await ProviderOf(scope).RequestTokens(login, Password);
+
+        // Assert
+        result.IsError.Should().BeFalse();
+        var token = new JsonWebToken(result.Value.AccessToken);
+        token.Audiences.Should().Contain(KeycloakAdmin.ClientId);
+        token.Subject.Should().Be(identity.Id);
     }
 
     /// <summary>

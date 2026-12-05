@@ -48,6 +48,8 @@ public static class HumansInfrastructureExtensions
         services.AddScoped<ICallerResolver, HumansCallerResolver>();
 
         services.AddOptions<HumansOptions>().Bind(configuration.GetSection(HumansOptions.SectionName));
+        services.AddOptions<HumansDatabaseOptions>().Bind(configuration.GetSection(HumansDatabaseOptions.SectionName));
+        services.AddHostedService<HumansMigrationHostedService>();
         services.AddOptions<KeycloakOptions>()
             .Bind(configuration.GetSection(KeycloakOptions.SectionName))
             .ValidateDataAnnotations()

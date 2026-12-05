@@ -56,6 +56,19 @@ public sealed class KeycloakAdmin(HttpClient http, string adminUsername, string 
             ["directAccessGrantsEnabled"] = true,
             ["serviceAccountsEnabled"] = true,
             ["standardFlowEnabled"] = false,
+            ["protocolMappers"] = new JsonArray(new JsonObject
+            {
+                ["name"] = "openkoqis-api-audience",
+                ["protocol"] = "openid-connect",
+                ["protocolMapper"] = "oidc-audience-mapper",
+                ["config"] = new JsonObject
+                {
+                    ["included.client.audience"] = ClientId,
+                    ["access.token.claim"] = "true",
+                    ["id.token.claim"] = "false",
+                    ["introspection.token.claim"] = "true",
+                },
+            }),
         });
 
         var serviceAccount = await GetJsonAsync($"{RealmPath}/clients/{clientUuid}/service-account-user");
