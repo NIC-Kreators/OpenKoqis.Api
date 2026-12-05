@@ -16,4 +16,8 @@
         <PackageReference Include="ErrorOr" Version="2.1.1" />
     </ItemGroup>
 
+    <ItemGroup>
+        <ProjectReference Include="..\OpenKoqis.Shared.Kernel\OpenKoqis.Shared.Kernel.csproj" />
+    </ItemGroup>
+
 </Project>

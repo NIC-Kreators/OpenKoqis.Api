@@ -4,6 +4,7 @@ using OpenKoqis.Humans.Application.Services;
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users;
 using OpenKoqis.Humans.Domain.Users.Types;
+using OpenKoqis.Shared.Application.Security;
 using OpenKoqis.Shared.Kernel.Access;
 using OpenKoqis.Shared.Kernel.Ids;
 
@@ -51,6 +52,17 @@ internal static class Fixtures
 
     public static User RootUser(string login = "root", string identityId = "identity-root")
         => User.CreateRoot(LoginOf(login), identityId, HumanNameOf("Root")).Value;
+
+    /// <summary>
+    /// A non-root caller holding <paramref name="accesses"/>, <c>*:*</c> unless others are given.
+    /// </summary>
+    public static Caller CallerWith(params string[] accesses)
+        => new(UserId.New(), IsRoot: false, Access.Merge(AccessesOf(accesses.Length > 0 ? accesses : ["*:*"])));
+
+    /// <summary>
+    /// The root caller, who holds no access and is allowed everything.
+    /// </summary>
+    public static Caller RootCaller() => new(UserId.New(), IsRoot: true, new HashSet<Access>());
 
     public static IOptionsMonitor<HumansOptions> OptionsOf(bool isIdentityCreationAllowed = true)
     {
