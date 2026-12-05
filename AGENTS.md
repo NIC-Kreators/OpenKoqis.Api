@@ -5,16 +5,16 @@ Orientation for working in this repository **as it currently is**.
 This file describes what exists in `src/` today. It is not a specification, and it is expected to go stale between
 refactors — if it contradicts the code, the file is wrong and should be updated.
 
-The **target** state is specified in [`docs/`](docs/README.md) and is deliberately different from what is described
-here: a modular monolith over Postgres with Keycloak, per-module `Domain`/`Application`/`Infrastructure`/`Api` projects.
-Nothing below has been migrated to that yet. When writing new code, check
-[`docs/project-structure.md`](docs/project-structure.md) before following existing patterns.
+The **target** state is specified in [`docs/`](docs/README.md): a modular monolith over Postgres with Keycloak,
+per-module `Domain`/`Application`/`Infrastructure`/`HttpApi` projects. `Shared` and the Humans module follow it; the
+Bins, Alerts, CleaningLogs and ShiftLogs code is still the legacy MongoDB layers. When writing new code, follow the
+Humans module and check [`docs/project-structure.md`](docs/project-structure.md) — not the legacy patterns.
 
 ## Commands
 
 ```bash
-# Run the whole stack — API, MongoDB, Mosquitto — via Aspire
-aspire run
+# Run the whole stack — host, Postgres, Keycloak, Garnet, MongoDB, Mosquitto — via Aspire (from src/)
+cd src && aspire run
 
 # Build the solution
 dotnet build OpenKoqis.Api.slnx
@@ -22,75 +22,109 @@ dotnet build OpenKoqis.Api.slnx
 # Restore
 dotnet restore OpenKoqis.Api.slnx
 
+# Run one test project (TUnit; integration tests need Docker)
+dotnet run --project src/Modules/Humans/Tests/OpenKoqis.Humans.Application.UnitTests
+
 # Format (also runs on staged files via the Husky pre-commit hook)
 dotnet format OpenKoqis.Api.slnx
 ```
 
-`aspire run` is the normal way to run locally — it starts MongoDB and Mosquitto as containers and injects their
-connection details. There is no Docker Compose file; Aspire replaced it. Running
-`dotnet run --project src/OpenKoqis.Api` directly requires Mongo and an MQTT broker already listening.
+`aspire run` is the normal way to run locally — `src/aspire.config.json` points at the AppHost, which starts the
+containers, injects their connection details, and runs the host with `Humans:Database:MigrateOnStartup=true`. There is
+no Docker Compose file. Running `dotnet run --project src/Host/OpenKoqis.Host` directly requires Postgres, Keycloak,
+Garnet, MongoDB and an MQTT broker already running and configured.
 
-There are **no test projects** in the solution.
+Test projects sit under `src/**/Tests/`, named `{Project}.UnitTests` or `{Project}.IntegrationTests`. The
+integration tests start Postgres, Keycloak or Garnet through Testcontainers.
 
-`TreatWarningsAsErrors=true` and `EnforceCodeStyleInBuild=true` are set on every project — warnings and style violations
-fail the build. `NuGetAuditMode=direct`, and XML docs are generated with `CS1591` suppressed.
+`TreatWarningsAsErrors=true` and `EnforceCodeStyleInBuild=true` are set on every non-test project —
+warnings and style violations fail the build. `NuGetAuditMode=direct`, and XML docs are generated with `CS1591`
+suppressed.
 
-Husky.Net installs itself on restore (a `Target` in `OpenKoqis.Api.csproj`) and runs
-`dotnet format` on staged `.cs` files pre-commit.
+Husky.Net installs itself on restore and runs `dotnet format` on staged `.cs` files pre-commit.
 
 ## Solution
 
-Six projects, `net10.0`:
+All projects target `net11.0`. See `OpenKoqis.Api.slnx`:
 
 ```
-OpenKoqis.Domain              ← MongoDB.Driver only; entities and role records
-OpenKoqis.Application         ← Domain; CQRS handlers, ErrorOr, Mediator, MongoDB.Driver
-OpenKoqis.Infrastructure      ← Domain + Application; JWT and password hashing only
-OpenKoqis.Api                 ← all of the above; controllers, MQTT, Program.cs
-OpenKoqis.Api.ServiceDefaults ← Aspire defaults (OTel, health, resilience, discovery)
-OpenKoqis.Api.AppHost         ← Aspire orchestration
+src/Host/
+  OpenKoqis.Host            web host: Program.cs, legacy controllers, MQTT
+  OpenKoqis.AppHost         Aspire orchestration (config/keycloak, config/mosquitto)
+  OpenKoqis.ServiceDefaults Aspire defaults (OTel, health, resilience, discovery)
+src/Shared/
+  OpenKoqis.Shared.Kernel          ids, errors, rules, Resource/Access (glob matching)
+  OpenKoqis.Shared.Application     Caller, ICallerResolver, unit of work, lock manager ports, paging DTOs
+  OpenKoqis.Shared.Infrastructure  Redis (Garnet) lock manager
+  OpenKoqis.Shared.HttpApi         caller authorization, problem details, /api/v1, paging, OpenAPI
+src/Modules/Humans/
+  OpenKoqis.Humans.{Domain,Application,Infrastructure,HttpApi}
+src/{Shared,Modules/Humans}/Tests/   unit and integration tests
+src/OpenKoqis.Domain / OpenKoqis.Application   legacy Bins/Alerts/CleaningLogs/ShiftLogs (MongoDB)
 ```
 
-## Architecture
+## Modules
 
-Clean Architecture layering with **CQRS** in the Application layer. Requests go:
+### Humans
+
+Users, roles, identities and authentication, over Postgres (`humans` schema, EF Core) and Keycloak.
+
+- `Domain` — `User`, `Role` and their invariants.
+- `Application` — Mediator commands/queries per feature (`Features/{Auth,Roles,Users}`), ports (`IUserRepository`,
+  `IRoleRepository`, read stores, `IIdentityProvider`, `IAccessProjection`), `HumansResources` (the `user`, `role` and
+  `identity` resources and their permissions) and `HumansResourceCatalog`.
+- `Infrastructure` — `HumansDbContext` and migrations, repositories, read stores, `HumansCallerResolver`, the
+  Keycloak admin client, `AddHumansInfrastructure` and `AddHumansAuthentication`.
+- `HttpApi` — Minimal API endpoints for auth, users, roles, identities and resources, plus the root setup token.
+
+### Authentication and authorization
+
+Keycloak issues the tokens. `AddHumansAuthentication` validates them as JWT bearer against the `openkoqis` realm
+(audience `openkoqis-api`, claims keep their original names, so `sub` is the identity id).
+
+An endpoint declares `.RequireAccess("resource", "permission")` (or `.RequireCaller()` for any active user).
+`CallerAuthorizationHandler` (`Shared.HttpApi`) resolves the caller on every request through `ICallerResolver`, which
+loads the user's role and dedicated access from Postgres, and checks it with `Access.Allows` — a `*` in a resource or
+permission name matches any run of characters within that name. The resolved `Caller` is available through
+`HttpContext.GetCaller()`. The root user bypasses every check; a token whose `sub` has no active user gets 403.
+A non-root caller may only grant access its own access `Covers`; that rule lives in the Humans handlers, not in the
+endpoint layer.
+
+`POST /api/v1/auth/root` creates the root user and requires the setup token — `Humans:RootSetup:Token`, or one
+generated and logged at startup while no root exists.
+
+### How a module's HTTP layer is wired
+
+New modules copy this shape:
+
+- `{Module}.HttpApi` exposes `Add{Module}(IServiceCollection, IConfiguration)` and `Map{Module}(IEndpointRouteBuilder)`
+  (see `HumansModule`). `Add{Module}` registers the module's infrastructure, its `IResourceCatalog`, and its options.
+- `Map{Module}` calls `MapApiV1()` (the `/api/v1` group) and then one `Map{Feature}Endpoints` extension per
+  feature file under `Endpoints/`. Endpoints are `internal static` methods that send a Mediator request and unwrap the
+  `ErrorOr` result with `.ToProblem()` (`Shared.HttpApi.Results`), which produces RFC 9457 problem details with a
+  `code` extension.
+- Request and response records live in `Contracts/`; list endpoints take `PageQuery` and return `PageResponse<T>`.
+- Every endpoint declares its access with `RequireAccess`/`RequireCaller`, or `AllowAnonymous` explicitly, and
+  documents itself with `WithName`, `WithSummary`, `Produces` and `ProducesProblem`.
+- The host adds the module in `Program.cs` next to `AddSharedInfrastructure` / `AddSharedHttpApi`, and calls
+  `Map{Module}()` after `UseAuthentication()` / `UseAuthorization()`.
+
+Layer references: `Domain` → `Shared.Kernel`; `Application` → `Domain`; `Infrastructure` → `Application`;
+`HttpApi` → `Application`, `Infrastructure`, `Shared.HttpApi`.
+
+## Legacy code
+
+Bins, Alerts, CleaningLogs and ShiftLogs live in `OpenKoqis.Domain` and `OpenKoqis.Application`, with MongoDB and
+MVC controllers in the host. These controllers carry no authorization and every one of their endpoints is open.
 
 ```
 Controller → ISender.Send(Command/Query) → Handler → IMongoCollection<T>
 ```
 
-There is **no repository abstraction**. Handlers take `IMongoDatabase` by constructor injection and call
-`database.GetCollection<T>("Bins")` themselves, with the collection name as a string literal in the handler.
+There is no repository abstraction: handlers take `IMongoDatabase` and call `database.GetCollection<T>("Bins")` with the
+collection name as a string literal. Results use **ErrorOr**; controllers unwrap with `.Match(Ok, Problem)`.
 
-Results use **ErrorOr**: handlers return `ErrorOr<T>`, and controllers unwrap with
-`.Match(Ok, Problem)`.
-
-### Domain (`OpenKoqis.Domain`)
-
-- `Shared/Entity<TId>` — identity equality by `Id`.
-- `Shared/ValueObject` — structural equality via `GetEqualityComponents()`.
-- `Shared/IUseCase<TInput,TOutput>` / `IEventCase<TInput>` — unused by the CQRS code.
-- `Models/IEntity` — marker interface; a leftover of the removed generic repository.
-- `Models/UserRole` — abstract `record` hierarchy `AdminRole > SalesManagerRole >
-  GuestRole`, each a singleton (`Instance`), compared via `HasPermissionsOf()` and parsed from a JWT claim with
-  `UserRole.Parse(string)`.
-- `Models/` — `User`, `Bin`, `BinTelemetry`, `Alert`, `CleaningLog`, `ShiftLog`.
-
-The project references `MongoDB.Driver` — entities carry Mongo attributes and
-`ObjectId`-derived string ids.
-
-### Application (`OpenKoqis.Application`)
-
-Organized by feature, not by layer:
-
-```
-Features/{Alerts,Bins,CleaningLogs,ShiftLogs,Users}/
-    Commands/     one file per command: the record + its handler
-    Queries/      one file per query: the record + its handler
-    Errors/       static class of ErrorOr Error factories, e.g. BinErrors.NotFound(id)
-```
-
-Each file holds both the message and its handler:
+Each file under `Features/{Alerts,Bins,CleaningLogs,ShiftLogs}/{Commands,Queries}` holds a message and its handler:
 
 ```csharp
 public record GetBinByIdQuery(string Id) : IRequest<ErrorOr<Bin>>;
@@ -106,57 +140,40 @@ public class GetBinByIdQueryHandler(IMongoDatabase database, ILogger<...> logger
 }
 ```
 
-Mediator is the **source-generated** `martinothamar/Mediator` (`Mediator.Abstractions`
-in Application, `Mediator.SourceGenerator` in Api) — handlers return `ValueTask`, not
-`Task`. It is not MediatR; don't reach for MediatR APIs.
+Mediator is the **source-generated** `martinothamar/Mediator` (`Mediator.Abstractions` in the Application projects,
+`Mediator.SourceGenerator` in the host) — handlers return `ValueTask`, not `Task`. It is not MediatR.
 
-`Services/` retains only `IJwtService` and `IPasswordHasher`. The former per-entity service interfaces are gone,
-replaced by the handlers above.
+Host pieces:
 
-`FluentValidation.DependencyInjectionExtensions` is referenced but no validators exist and no validation behavior is
-registered.
-
-### Infrastructure (`OpenKoqis.Infrastructure`)
-
-Only two implementations remain:
-
-- `JwtService` — 15-minute HS256 access token plus refresh token. Refresh tokens live in an in-memory
-  `ConcurrentDictionary` and are lost on restart.
-- `BCryptPasswordHasher` — BCrypt.Net-Core wrapper.
-
-### Api (`OpenKoqis.Api`)
-
-- `Controllers/ApiController` — abstract base carrying `[ApiController]`,
-  `[Route("api/[controller]")]`, and the `Problem(List<Error>)` overload that maps
-  `ErrorType` to a status code. All controllers derive from it.
-- Controllers inject `ISender` and do little beyond dispatching — except
-  `BinsController`, which filters query results in-memory after `GetAllBinsQuery` and orchestrates several commands per
+- `Controllers/ApiController` — abstract base with `[ApiController]`, `[Route("api/[controller]")]` and the
+  `Problem(List<Error>)` overload.
+- `BinsController` filters query results in-memory after `GetAllBinsQuery` and orchestrates several commands per
   request (telemetry update, history append, then conditional alert creation at `FillLevel >= 90` and on smoke).
-- `Mqtt/MqttClientService` — a `BackgroundService` subscribing to topics from
-  `Mqtt:Topics`; parses the bin id out of the topic as `topic.Split('/')[1]`.
-- `Attributes/AuthorizeRoleAttribute` — `[AuthorizeRole(typeof(AdminRole))]` resolves by reflection to the policy
-  `MinimumRole_{RoleName}`.
-- `Extensions/AuthorizationExtensions` — registers `MinimumRole_Admin`,
-  `MinimumRole_SalesManager`, `MinimumRole_Guest`; `ValidateToken()` checks the role claim against the hierarchy.
-- `Extensions/DbExtension.AddDbContext()` — binds `MongoOptions` from the
-  `MongoSettings` section, registers `IMongoClient`, `IMongoDatabase`, and
-  `MongoDbService`.
-- `Services/MongoDbService` — exposes `Users` and `Bins` collections; largely bypassed, since handlers resolve
-  `IMongoDatabase` themselves.
-- Scalar API docs at `/docs`.
+- `Mqtt/MqttClientService` — a `BackgroundService` subscribing to topics from `Mqtt:Topics`; parses the bin id out of
+  the topic as `topic.Split('/')[1]`.
+- `Extensions/DbExtension.AddDbContext()` — binds `MongoOptions` from `MongoSettings`, registers `IMongoClient`,
+  `IMongoDatabase` and `MongoDbService`, the latter largely bypassed since handlers resolve `IMongoDatabase` themselves.
+- `Extensions/ScalarExtensions` — in Development, maps OpenAPI and Scalar at `/docs` with the bearer scheme.
 - Serilog via `UseSerilogRequestLogging()`, configured from `appsettings.json`.
 
-### Aspire
+`FluentValidation.DependencyInjectionExtensions` is referenced by `OpenKoqis.Application` but no validators exist.
 
-`AppHost.cs` provisions:
+## Aspire
 
-- **MongoDB** `openkoqis-mongo` with database `openkoqis`, a persistent data volume, and credentials from the
-  `mongo-username` / `mongo-password` parameters. It sets
-  `GLIBC_TUNABLES=glibc.pthread.rseq=1` to work around a MongoDB incompatibility with Linux kernels ≥ 6.19 — remove once
-  the official image moves to a 7.1+ base.
-- **Mosquitto** `openkoqis-mqtt` on 1883, with `config/mosquitto/{config,logs,data}`
-  bind-mounted from the AppHost content root.
-- The API project, referencing both.
+`AppHost.cs` adds the host project (`openkoqis-api`) and chains one extension per resource from `Resources/`:
+
+- **MongoDB** `openkoqis-mongo`, database `openkoqis` (resource `openkoqis-documents`), persistent data volume,
+  credentials from the `mongo-username` / `mongo-password` parameters. It sets `GLIBC_TUNABLES=glibc.pthread.rseq=1` to
+  work around a MongoDB incompatibility with Linux kernels ≥ 6.19 — remove once the official image moves to a 7.1+
+  base.
+- **PostgreSQL** `openkoqis-postgres`, database `openkoqis` (resource `openkoqis-relational`), credentials from the
+  `postgres-username` / `postgres-password` parameters; the host waits for it.
+- **Keycloak** `openkoqis-keycloak`, importing the `openkoqis` realm from `config/keycloak`. The secret of the
+  `openkoqis-api` client is the generated, persisted parameter `keycloak-client-secret`; the host receives it with the
+  `Humans__Keycloak__*` settings and waits for Keycloak.
+- **Garnet** `openkoqis-cache`, the Redis-compatible store behind the distributed lock manager.
+- **Mosquitto** `openkoqis-mqtt` on 1883, with `config/mosquitto/{config,logs,data}` bind-mounted from the AppHost
+  content root.
 
 `ServiceDefaults` adds OpenTelemetry (ASP.NET Core, HttpClient, runtime instrumentation), health checks at `/health`,
 standard resilience handlers, and service discovery. The OTLP exporter activates only when
@@ -165,8 +182,7 @@ standard resilience handlers, and service discovery. The OTLP exporter activates
 ## Configuration
 
 Config merges `appsettings.json`, environment variables, and a `.env` file in the working directory (DotNetEnv). Copy
-`src/OpenKoqis.Api/.env.example` →
-`src/OpenKoqis.Api/.env`:
+`src/Host/OpenKoqis.Host/.env.example` → `src/Host/OpenKoqis.Host/.env`:
 
 | Variable                          | Purpose                           |
 |-----------------------------------|-----------------------------------|
@@ -176,36 +192,30 @@ Config merges `appsettings.json`, environment variables, and a `.env` file in th
 | `MQTT_ALLOW_ANONYMOUS`            | Skip broker credentials if `true` |
 | `MQTT_USERNAME` / `MQTT_PASSWORD` | Required when not anonymous       |
 
-`appsettings.json` holds `MongoSettings` (database and collection names), `Jwt`
-(`Key`, `Issuer`, `Audience`), `Mqtt`, Serilog, and a Kestrel endpoint on `0.0.0.0:8080`.
+The Humans module reads `ConnectionStrings:openkoqis-relational`, `Humans:Keycloak:*` (`BaseUrl`, `Realm`, `ClientId`,
+`ClientSecret`), `Humans:Database:MigrateOnStartup` and `Humans:RootSetup:Token`; `Shared.Infrastructure` reads
+`ConnectionStrings:openkoqis-cache`. Aspire supplies all of these. `appsettings.json` holds `MongoSettings`, `Mqtt`,
+Serilog, and a Kestrel endpoint on `0.0.0.0:8080`.
 
 ## Known gaps
 
 Verified against the current tree. These are traps, not style opinions — check here before concluding something is
 broken on your machine.
 
-- **Authentication is never wired up.** `Program.cs` calls
-  `AddAuthorizationSecPolicies()` but there is no `AddAuthentication()`, no JWT bearer configuration, and no
-  `UseAuthentication()` / `UseAuthorization()` in the pipeline. The `[AuthorizeRole]` attributes and `MinimumRole_*`
-  policies therefore do not enforce anything, and every endpoint is open.
+- **Legacy controllers are unauthenticated.** Bins, Alerts, CleaningLogs and ShiftLogs endpoints have no authorization
+  attribute; only the Humans endpoints are protected.
 - **The MQTT service never starts.** `MqttClientService` is a `BackgroundService` but is registered with `AddScoped`,
   not `AddHostedService`. Nothing resolves it, so no telemetry is ever consumed.
-- **Aspire's Mongo connection is not consumed.** Aspire injects
-  `ConnectionStrings__openkoqis`, while `DbExtension` reads `MONGO_CONNECTION_STRING`
-  and throws if it is absent. The API falls back to whatever is in `.env` rather than the container Aspire started.
-  `MongoSettings:DatabaseName` is also `OpenKoqisDatabase`
-  while the Aspire database is `openkoqis`.
-- **A JWT signing key is committed** in `appsettings.json`
-  (`Jwt:Key = "MySuperSecretKey12345678901234567890"`). Treat it as compromised; it needs to move to a parameter or user
-  secret.
-- **`src/OpenKoqis.Application.Features.Bins.Errors/BinErrors.cs`** is an orphan — no
-  `.csproj`, not in the solution, so it never compiles. It has diverged from the live
-  `Features/Bins/Errors/BinErrors.cs` (it carries an extra
-  `InvalidTelemetryTimestamp()` and a different namespace). Delete it, or move the missing error into the real file.
+- **Aspire's Mongo connection is not consumed.** Aspire injects `ConnectionStrings__openkoqis-documents`, while
+  `DbExtension` reads `MONGO_CONNECTION_STRING` and throws if it is absent. The API falls back to whatever is in `.env`
+  rather than the container Aspire started. `MongoSettings:DatabaseName` is also `OpenKoqisDatabase` while the Aspire
+  database is `openkoqis`. Aspire's Mosquitto endpoint is likewise not consumed — `MQTT_HOST` / `MQTT_PORT` come from
+  `.env`.
 - **The root `.env.example` is stale** — `MONGODB_*`, `GRAFANA_*`, `SEQ_API_KEY` are left over from the removed Compose
-  stack. Likewise `appsettings.json` points Serilog at `http://open-koqis.otel-collector:4318`, a host that no longer
-  exists.
-- **Collection names are string literals** repeated across handlers, while
-  `MongoOptions` defines the same names as configuration. The options are effectively unused.
-- `IEntity`, `IUseCase`, and `IEventCase` are dead — nothing implements or consumes them since the generic repository
-  was removed.
+  stack; the live one is `src/Host/OpenKoqis.Host/.env.example`. Likewise `appsettings.json` points Serilog at
+  `http://open-koqis.otel-collector:4318`, a host that no longer exists.
+- **Collection names are string literals** repeated across handlers, while `MongoOptions` defines the same names as
+  configuration (including a `UsersCollection` nothing uses). The options are effectively unused.
+- `IEntity`, `IUseCase`, and `IEventCase` are dead in the legacy `OpenKoqis.Domain`: `IEntity` is implemented only by
+  the legacy Mongo models (`Bin`, `Alert`, `CleaningLog`, `ShiftLog`) as a leftover marker, and nothing consumes it;
+  `IUseCase` and `IEventCase` have no implementers.
