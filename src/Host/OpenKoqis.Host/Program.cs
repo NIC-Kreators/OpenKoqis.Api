@@ -1,6 +1,10 @@
 using DotNetEnv.Configuration;
 using OpenKoqis.Host.Extensions;
 using OpenKoqis.Host.Mqtt;
+using OpenKoqis.Humans.HttpApi;
+using OpenKoqis.Shared.HttpApi;
+using OpenKoqis.Shared.HttpApi.OpenApi;
+using OpenKoqis.Shared.Infrastructure;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -19,8 +23,12 @@ builder.Host.UseSerilog((context, configuration) =>
 
 builder.Services.AddDbContext(builder.Configuration);
 
+builder.Services.AddSharedInfrastructure(builder.Configuration);
+builder.Services.AddSharedHttpApi();
+builder.Services.AddHumans(builder.Configuration);
+
 builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenKoqisOpenApi();
 builder.Services.AddMediator(cfg => cfg.ServiceLifetime = ServiceLifetime.Scoped);
 builder.Services.AddScoped<MqttClientService>();
 
@@ -30,7 +38,11 @@ app.MapDefaultEndpoints();
 
 app.UseSerilogRequestLogging();
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.AddScalar();
 app.MapControllers();
+app.MapHumans();
 
 app.Run();

@@ -16,11 +16,7 @@ public static class ScalarExtensions
                     .WithTheme(ScalarTheme.DeepSpace)
                     .ShowOperationId()
                     .WithDefaultHttpClient(ScalarTarget.Node, ScalarClient.Undici)
-                    .AddPreferredSecuritySchemes("BearerAuth")
-                    .AddHttpAuthentication("BearerAuth", auth =>
-                    {
-                        auth.Token = "Your jwt token";
-                    });
+                    .AddPreferredSecuritySchemes("Bearer");
             });
         }
 

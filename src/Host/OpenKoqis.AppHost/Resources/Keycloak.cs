@@ -20,7 +20,7 @@ public static class Keycloak
     public static IResourceBuilder<TDestination> WithKeycloak<TDestination>(
         this IResourceBuilder<TDestination> resourceBuilder,
         IDistributedApplicationBuilder appBuilder)
-        where TDestination : IResourceWithEnvironment
+        where TDestination : IResourceWithEnvironment, IResourceWithWaitSupport
     {
         var clientSecret = appBuilder.AddParameter(
             "keycloak-client-secret",
@@ -35,6 +35,7 @@ public static class Keycloak
 
         return resourceBuilder
             .WithReference(keycloak)
+            .WaitFor(keycloak)
             .WithEnvironment("Humans__Keycloak__BaseUrl", keycloak.GetEndpoint("http"))
             .WithEnvironment("Humans__Keycloak__Realm", Realm)
             .WithEnvironment("Humans__Keycloak__ClientId", ClientId)

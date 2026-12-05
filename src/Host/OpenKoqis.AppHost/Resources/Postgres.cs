@@ -16,7 +16,7 @@ public static class Postgres
     public static IResourceBuilder<TDestination> WithPostgres<TDestination>(
         this IResourceBuilder<TDestination> resourceBuilder,
         IDistributedApplicationBuilder appBuilder)
-        where TDestination : IResourceWithEnvironment
+        where TDestination : IResourceWithEnvironment, IResourceWithWaitSupport
     {
         var postgresUsername = appBuilder.AddParameter("postgres-username");
         var postgresPassword = appBuilder.AddParameter("postgres-password", secret: true);
@@ -25,6 +25,6 @@ public static class Postgres
             .AddPostgres("openkoqis-postgres", userName: postgresUsername, password: postgresPassword)
             .AddDatabase("openkoqis-relational", databaseName: "openkoqis");
 
-        return resourceBuilder.WithReference(postgres);
+        return resourceBuilder.WithReference(postgres).WaitFor(postgres);
     }
 }

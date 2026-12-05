@@ -22,7 +22,7 @@
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
         <PackageReference Include="MongoDB.Driver" Version="3.13.0" />
         <PackageReference Include="MQTTnet" Version="5.2.0.1603" />
         <PackageReference Include="Scalar.AspNetCore" Version="2.19.0" />
@@ -39,6 +39,9 @@
         <ProjectReference Include="../OpenKoqis.ServiceDefaults/OpenKoqis.ServiceDefaults.csproj" />
         <ProjectReference Include="../../OpenKoqis.Application/OpenKoqis.Application.csproj" />
         <ProjectReference Include="../../OpenKoqis.Domain/OpenKoqis.Domain.csproj" />
+        <ProjectReference Include="../../Modules/Humans/OpenKoqis.Humans.HttpApi/OpenKoqis.Humans.HttpApi.csproj" />
+        <ProjectReference Include="../../Shared/OpenKoqis.Shared.HttpApi/OpenKoqis.Shared.HttpApi.csproj" />
+        <ProjectReference Include="../../Shared/OpenKoqis.Shared.Infrastructure/OpenKoqis.Shared.Infrastructure.csproj" />
     </ItemGroup>
 
     <Target Name="husky" BeforeTargets="Restore;CollectPackageReferences" Condition="'$(HUSKY)' != 0">
