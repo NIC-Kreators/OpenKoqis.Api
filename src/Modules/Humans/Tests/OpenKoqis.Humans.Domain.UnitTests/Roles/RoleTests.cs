@@ -183,6 +183,61 @@ public class RoleTests
     }
 
     /// <summary>
+    /// <see cref="Role.ReplaceAccesses"/> drops the previous accesses and keeps the given ones merged.
+    /// </summary>
+    [Test]
+    public void ReplaceAccesses_NewAccesses_ReplacesAndMerges()
+    {
+        // Arrange
+        var role = RoleWith("bins:read", "users:read");
+
+        // Act
+        var result = role.ReplaceAccesses(AccessesOf("alerts:read", "alerts:write", "bins:write"));
+
+        // Assert
+        result.Value.Should().Be(Result.Updated);
+        role.Accesses.Should().BeEquivalentTo(AccessesOf("alerts:read,write", "bins:write"));
+    }
+
+    /// <summary>
+    /// <see cref="Role.ReplaceAccesses"/> with no accesses returns <see cref="RoleErrors.AtLeastOneAccessShouldBeDefined"/>
+    /// and leaves the accesses and <see cref="Role.UpdatedAt"/> untouched.
+    /// </summary>
+    [Test]
+    public void ReplaceAccesses_Empty_ReturnsErrorAndKeepsState()
+    {
+        // Arrange
+        var role = RoleWith("bins:read");
+        var updatedBefore = role.UpdatedAt;
+
+        // Act
+        var result = role.ReplaceAccesses([]);
+
+        // Assert
+        result.FirstError.Should().Be(RoleErrors.AtLeastOneAccessShouldBeDefined);
+        role.Accesses.Should().BeEquivalentTo(AccessesOf("bins:read"));
+        role.UpdatedAt.Should().Be(updatedBefore);
+    }
+
+    /// <summary>
+    /// <see cref="Role.ReplaceAccesses"/> refreshes <see cref="Role.UpdatedAt"/>.
+    /// </summary>
+    [Test]
+    public async Task ReplaceAccesses_NewAccesses_RefreshesUpdatedAt()
+    {
+        // Arrange
+        var role = RoleWith("bins:read");
+        var updatedBefore = role.UpdatedAt;
+        await Task.Delay(10);
+
+        // Act
+        role.ReplaceAccesses(AccessesOf("users:read"));
+
+        // Assert
+        role.UpdatedAt.Should().BeAfter(updatedBefore);
+    }
+
+    /// <summary>
     /// <see cref="Role.GrantAccess"/> adds an access on a resource the role had no access to.
     /// </summary>
     [Test]

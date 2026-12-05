@@ -1,6 +1,0 @@
-@OpenKoqis.Api_HostAddress = http://localhost:5185
-
-GET {{OpenKoqis.Api_HostAddress}}/hello/
-Accept: application/json
-
-###

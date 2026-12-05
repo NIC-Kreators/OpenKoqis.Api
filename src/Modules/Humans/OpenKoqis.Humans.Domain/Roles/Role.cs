@@ -97,6 +97,23 @@ public class Role : Entity<RoleId>
     }
 
     /// <summary>
+    /// Replaces all accesses of the role with <paramref name="accesses"/>, merged. An empty set returns
+    /// <see cref="RoleErrors.AtLeastOneAccessShouldBeDefined"/> and leaves the role unchanged.
+    /// </summary>
+    public ErrorOr<Updated> ReplaceAccesses(IEnumerable<Access> accesses)
+    {
+        var accessSet = Access.Merge(accesses);
+
+        if (accessSet.Count == 0)
+            return RoleErrors.AtLeastOneAccessShouldBeDefined;
+
+        _accesses = [.. accessSet];
+        UpdatedAt = DateTime.UtcNow;
+
+        return Result.Updated;
+    }
+
+    /// <summary>
     /// Adds <paramref name="accessesToAdd"/> to the role; entries already present are ignored.
     /// </summary>
     public ErrorOr<Updated> GrantAccess(IEnumerable<Access> accessesToAdd)

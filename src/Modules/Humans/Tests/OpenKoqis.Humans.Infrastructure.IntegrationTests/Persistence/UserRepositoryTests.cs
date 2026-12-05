@@ -5,7 +5,6 @@ using OpenKoqis.Humans.Application.Features.Users;
 using OpenKoqis.Humans.Application.Persistence;
 using OpenKoqis.Humans.Domain.Users;
 using OpenKoqis.Humans.Domain.Users.Types;
-using OpenKoqis.Humans.Infrastructure.IntegrationTests.Fixtures;
 using OpenKoqis.Shared.Kernel.Ids;
 using static OpenKoqis.Humans.Infrastructure.IntegrationTests.Fixtures.TestData;
 
@@ -599,6 +598,66 @@ public class UserRepositoryTests : HumansIntegrationTest
         await using var scope = host.NewScope();
         var linked = await scope.ServiceProvider.GetRequiredService<IUserRepository>()
             .IsIdentityLinked($"identity-{Guid.NewGuid()}");
+
+        // Assert
+        linked.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// IsIdentityLinkedToActiveUser is true for the identity id of an active user.
+    /// </summary>
+    [Test]
+    public async Task IsIdentityLinkedToActiveUser_ActiveUserIdentity_ReturnsTrue()
+    {
+        // Arrange
+        await using var host = await Fixture.StartHostAsync();
+        var user = NewUser();
+        await SaveAsync(host, user);
+
+        // Act
+        await using var scope = host.NewScope();
+        var linked = await scope.ServiceProvider.GetRequiredService<IUserRepository>()
+            .IsIdentityLinkedToActiveUser(user.IdentityId);
+
+        // Assert
+        linked.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// IsIdentityLinkedToActiveUser is false for an identity id no user has.
+    /// </summary>
+    [Test]
+    public async Task IsIdentityLinkedToActiveUser_UnknownIdentity_ReturnsFalse()
+    {
+        // Arrange
+        await using var host = await Fixture.StartHostAsync();
+        await SaveAsync(host, NewUser());
+
+        // Act
+        await using var scope = host.NewScope();
+        var linked = await scope.ServiceProvider.GetRequiredService<IUserRepository>()
+            .IsIdentityLinkedToActiveUser($"identity-{Guid.NewGuid()}");
+
+        // Assert
+        linked.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// IsIdentityLinkedToActiveUser is false when the only user linked to the identity is soft-deleted.
+    /// </summary>
+    [Test]
+    public async Task IsIdentityLinkedToActiveUser_SoftDeletedUserIdentity_ReturnsFalse()
+    {
+        // Arrange
+        await using var host = await Fixture.StartHostAsync();
+        var user = NewUser();
+        user.Delete().IsError.Should().BeFalse();
+        await SaveAsync(host, user);
+
+        // Act
+        await using var scope = host.NewScope();
+        var linked = await scope.ServiceProvider.GetRequiredService<IUserRepository>()
+            .IsIdentityLinkedToActiveUser(user.IdentityId);
 
         // Assert
         linked.Should().BeFalse();

@@ -14,6 +14,7 @@ using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users;
 using OpenKoqis.Humans.Domain.Users.Errors;
 using OpenKoqis.Humans.Domain.Users.Types;
+using OpenKoqis.Shared.Application.Security;
 using static OpenKoqis.Humans.Application.UnitTests.Fixtures;
 
 namespace OpenKoqis.Humans.Application.UnitTests.Users;
@@ -61,6 +62,7 @@ public class CreateUserCommandTests
         PhoneNumber = ValidPhone,
         RoleId = null,
         DedicatedAccess = ["bins:read"],
+        Actor = CallerWith(),
     };
 
     private void GivenNoIdentity()
@@ -157,6 +159,7 @@ public class CreateUserCommandTests
             FullName = "Ivan Ivanov",
             Password = null,
             DedicatedAccess = ["bins:read"],
+            Actor = CallerWith(),
         };
         var handler = CreateHandler();
 
@@ -186,6 +189,7 @@ public class CreateUserCommandTests
             PhoneNumber = "not-a-phone",
             RoleId = default(RoleId),
             DedicatedAccess = ["bogus"],
+            Actor = CallerWith(),
         };
         var handler = CreateHandler();
 
@@ -1168,6 +1172,138 @@ public class CreateUserCommandTests
         result.IsError.Should().BeFalse();
         result.Value.User.RoleName.Should().BeNull();
     }
+
+    private static CreateUserCommandRequest WithActorAndAccess(Caller actor, string[] access, RoleId? roleId = null)
+        => new()
+        {
+            Login = "ivan",
+            FullName = "Ivan Ivanov",
+            Password = "Secret#123",
+            DedicatedAccess = access,
+            Actor = actor,
+            RoleId = roleId,
+        };
+
+    /// <summary>
+    /// A dedicated access the actor's own access does not cover fails with a single <c>Caller.AccessNotCovered</c>
+    /// forbidden error, and neither the role repository, the identity provider nor any other port is called.
+    /// </summary>
+    [Test]
+    public async Task Handle_DedicatedAccessNotCoveredByActor_ReturnsAccessNotCoveredAndCallsNoPort()
+    {
+        // Arrange
+        var request = WithActorAndAccess(CallerWith("bins:read"), ["bins:write"]);
+
+        // Act
+        var result = await CreateHandler().Handle(request, CancellationToken.None);
+
+        // Assert
+        result.IsError.Should().BeTrue();
+        result.Errors.Should().ContainSingle();
+        result.Errors.Single().Code.Should().Be("Caller.AccessNotCovered");
+        result.Errors.Single().Type.Should().Be(ErrorType.Forbidden);
+        _roleRepository.ReceivedCalls().Should().BeEmpty();
+        AssertNoIdentityProviderCalls();
+        _userRepository.ReceivedCalls().Should().BeEmpty();
+        _unitOfWork.ReceivedCalls().Should().BeEmpty();
+        _accessProjection.ReceivedCalls().Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Every dedicated access the actor does not cover is reported as its own error.
+    /// </summary>
+    [Test]
+    public async Task Handle_SeveralDedicatedAccessesNotCoveredByActor_ReturnsOneErrorEach()
+    {
+        // Arrange
+        var request = WithActorAndAccess(CallerWith("bins:read"), ["bins:write", "users:read", "bins:read"]);
+
+        // Act
+        var result = await CreateHandler().Handle(request, CancellationToken.None);
+
+        // Assert
+        result.IsError.Should().BeTrue();
+        result.Errors.Select(e => e.Code).Should().Equal("Caller.AccessNotCovered", "Caller.AccessNotCovered");
+        AssertNoIdentityProviderCalls();
+        AssertNothingWritten();
+    }
+
+    /// <summary>
+    /// A role with an access the actor's own access does not cover fails with <c>Caller.AccessNotCovered</c>; the
+    /// identity provider, repository, save and projection are not called.
+    /// </summary>
+    [Test]
+    public async Task Handle_RoleAccessNotCoveredByActor_ReturnsAccessNotCoveredAndCallsNoWritePort()
+    {
+        // Arrange
+        var role = GivenRole();
+        var request = WithActorAndAccess(CallerWith("bins:read"), ["bins:read"], role.Id);
+
+        // Act
+        var result = await CreateHandler().Handle(request, CancellationToken.None);
+
+        // Assert
+        result.IsError.Should().BeTrue();
+        result.Errors.Select(e => e.Code).Should().Equal("Caller.AccessNotCovered");
+        AssertNoIdentityProviderCalls();
+        _userRepository.ReceivedCalls().Should().BeEmpty();
+        _unitOfWork.ReceivedCalls().Should().BeEmpty();
+        _accessProjection.ReceivedCalls().Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A dedicated access covered through a wildcard of the actor's own access is accepted.
+    /// </summary>
+    [Test]
+    public async Task Handle_DedicatedAccessCoveredByActorWildcard_Succeeds()
+    {
+        // Arrange
+        GivenNewIdentityCanBeCreated();
+        var request = WithActorAndAccess(CallerWith("bins:*"), ["bins:read"]);
+
+        // Act
+        var result = await CreateHandler().Handle(request, CancellationToken.None);
+
+        // Assert
+        result.IsError.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// The root actor needs no access of their own to hand out any access.
+    /// </summary>
+    [Test]
+    public async Task Handle_RootActorWithoutAccess_Succeeds()
+    {
+        // Arrange
+        GivenNewIdentityCanBeCreated();
+        var request = WithActorAndAccess(RootCaller(), ["users:write"]);
+
+        // Act
+        var result = await CreateHandler().Handle(request, CancellationToken.None);
+
+        // Assert
+        result.IsError.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// Input errors are returned alone when an access is also not covered by the actor, and no port is called.
+    /// </summary>
+    [Test]
+    public async Task Handle_InvalidInputAndAccessNotCovered_ReturnsOnlyInputErrors()
+    {
+        // Arrange
+        var request = WithActorAndAccess(CallerWith("bins:read"), ["bogus", "bins:write"]);
+
+        // Act
+        var result = await CreateHandler().Handle(request, CancellationToken.None);
+
+        // Assert
+        result.IsError.Should().BeTrue();
+        result.Errors.Select(e => e.Code).Should().Equal("Access.InvalidAccessString");
+        _roleRepository.ReceivedCalls().Should().BeEmpty();
+        AssertNoIdentityProviderCalls();
+        AssertNothingWritten();
+    }
 }
 
 file static class RequestExtensions
@@ -1203,5 +1339,6 @@ file static class RequestExtensions
             PhoneNumber = r.PhoneNumber,
             RoleId = roleSet ? roleId : r.RoleId,
             DedicatedAccess = access ?? r.DedicatedAccess,
+            Actor = r.Actor,
         };
 }

@@ -7,7 +7,6 @@ using OpenKoqis.Humans.Application.Persistence;
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users;
 using OpenKoqis.Humans.Domain.Users.Types;
-using OpenKoqis.Humans.Infrastructure.IntegrationTests.Fixtures;
 using OpenKoqis.Shared.Application.Dto;
 using OpenKoqis.Shared.Kernel.Ids;
 using static OpenKoqis.Humans.Infrastructure.IntegrationTests.Fixtures.TestData;
@@ -158,6 +157,71 @@ public class UserReadStoreTests : HumansIntegrationTest
         UserDto? dto;
         await using (var scope = host.NewScope())
             dto = await scope.ServiceProvider.GetRequiredService<IUserReadStore>().GetUserById(UserId.New());
+
+        // Assert
+        dto.Should().BeNull();
+    }
+
+    /// <summary>
+    /// The active user linked to the identity id is returned together with the name of their role.
+    /// </summary>
+    [Test]
+    public async Task GetActiveUserByIdentityId_ActiveUser_ReturnsUserWithRoleName()
+    {
+        // Arrange
+        await using var host = await Fixture.StartHostAsync();
+        var role = NewRole();
+        var user = NewUser(roleId: role.Id);
+        await ArrangeAsync(host, [role], user, NewUser());
+
+        // Act
+        UserDto? dto;
+        await using (var scope = host.NewScope())
+            dto = await scope.ServiceProvider.GetRequiredService<IUserReadStore>().GetActiveUserByIdentityId(user.IdentityId);
+
+        // Assert
+        dto.Should().NotBeNull();
+        dto.Id.Should().Be(user.Id);
+        dto.IdentityId.Should().Be(user.IdentityId);
+        dto.RoleId.Should().Be(role.Id);
+        dto.RoleName.Should().Be(role.Name);
+    }
+
+    /// <summary>
+    /// An identity id that no user is linked to yields null.
+    /// </summary>
+    [Test]
+    public async Task GetActiveUserByIdentityId_UnknownIdentityId_ReturnsNull()
+    {
+        // Arrange
+        await using var host = await Fixture.StartHostAsync();
+        await ArrangeAsync(host, users: NewUser());
+
+        // Act
+        UserDto? dto;
+        await using (var scope = host.NewScope())
+            dto = await scope.ServiceProvider.GetRequiredService<IUserReadStore>().GetActiveUserByIdentityId("identity-unknown");
+
+        // Assert
+        dto.Should().BeNull();
+    }
+
+    /// <summary>
+    /// A soft-deleted user is not returned, even though their identity id matches.
+    /// </summary>
+    [Test]
+    public async Task GetActiveUserByIdentityId_SoftDeletedUser_ReturnsNull()
+    {
+        // Arrange
+        await using var host = await Fixture.StartHostAsync();
+        var user = NewUser();
+        user.Delete().IsError.Should().BeFalse();
+        await ArrangeAsync(host, users: user);
+
+        // Act
+        UserDto? dto;
+        await using (var scope = host.NewScope())
+            dto = await scope.ServiceProvider.GetRequiredService<IUserReadStore>().GetActiveUserByIdentityId(user.IdentityId);
 
         // Assert
         dto.Should().BeNull();

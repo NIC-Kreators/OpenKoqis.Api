@@ -1,29 +1,35 @@
 <Solution>
-  <Folder Name="/Host/" />
+  <Folder Name="/Host/">
+    <Project Path="src/Host/OpenKoqis.AppHost/OpenKoqis.AppHost.csproj" />
+    <Project Path="src/Host/OpenKoqis.Host/OpenKoqis.Host.csproj" />
+    <Project Path="src/Host/OpenKoqis.ServiceDefaults/OpenKoqis.ServiceDefaults.csproj" />
+  </Folder>
   <Folder Name="/Modules/" />
   <Folder Name="/Modules/Humans/">
     <Project Path="src/Modules/Humans/OpenKoqis.Humans.Application/OpenKoqis.Humans.Application.csproj" />
     <Project Path="src/Modules/Humans/OpenKoqis.Humans.Domain/OpenKoqis.Humans.Domain.csproj" />
+    <Project Path="src/Modules/Humans/OpenKoqis.Humans.HttpApi/OpenKoqis.Humans.HttpApi.csproj" />
     <Project Path="src/Modules/Humans/OpenKoqis.Humans.Infrastructure/OpenKoqis.Humans.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/Modules/Humans/Tests/">
     <Project Path="src/Modules/Humans/Tests/OpenKoqis.Humans.Application.UnitTests/OpenKoqis.Humans.Application.UnitTests.csproj" />
     <Project Path="src/Modules/Humans/Tests/OpenKoqis.Humans.Domain.UnitTests/OpenKoqis.Humans.Domain.UnitTests.csproj" />
+    <Project Path="src/Modules/Humans/Tests/OpenKoqis.Humans.HttpApi.IntegrationTests/OpenKoqis.Humans.HttpApi.IntegrationTests.csproj" />
+    <Project Path="src/Modules/Humans/Tests/OpenKoqis.Humans.HttpApi.UnitTests/OpenKoqis.Humans.HttpApi.UnitTests.csproj" />
     <Project Path="src/Modules/Humans/Tests/OpenKoqis.Humans.Infrastructure.IntegrationTests/OpenKoqis.Humans.Infrastructure.IntegrationTests.csproj" />
+    <Project Path="src/Modules/Humans/Tests/OpenKoqis.Humans.Testing/OpenKoqis.Humans.Testing.csproj" />
   </Folder>
   <Folder Name="/Shared/">
     <Project Path="src/Shared/OpenKoqis.Shared.Application/OpenKoqis.Shared.Application.csproj" />
+    <Project Path="src/Shared/OpenKoqis.Shared.HttpApi/OpenKoqis.Shared.HttpApi.csproj" />
     <Project Path="src/Shared/OpenKoqis.Shared.Infrastructure/OpenKoqis.Shared.Infrastructure.csproj" />
     <Project Path="src/Shared/OpenKoqis.Shared.Kernel/OpenKoqis.Shared.Kernel.csproj" />
   </Folder>
   <Folder Name="/Shared/Tests/">
+    <Project Path="src/Shared/Tests/OpenKoqis.Shared.HttpApi.UnitTests/OpenKoqis.Shared.HttpApi.UnitTests.csproj" />
     <Project Path="src/Shared/Tests/OpenKoqis.Shared.Infrastructure.IntegrationTests/OpenKoqis.Shared.Infrastructure.IntegrationTests.csproj" />
     <Project Path="src/Shared/Tests/OpenKoqis.Shared.Kernel.UnitTests/OpenKoqis.Shared.Kernel.UnitTests.csproj" />
   </Folder>
-  <Project Path="src/OpenKoqis.Api.AppHost/OpenKoqis.Api.AppHost.csproj" />
-  <Project Path="src/OpenKoqis.Api.ServiceDefaults/OpenKoqis.Api.ServiceDefaults.csproj" />
-  <Project Path="src/OpenKoqis.Api/OpenKoqis.Api.csproj" />
   <Project Path="src/OpenKoqis.Application/OpenKoqis.Application.csproj" />
   <Project Path="src/OpenKoqis.Domain/OpenKoqis.Domain.csproj" />
-  <Project Path="src/OpenKoqis.Infrastructure/OpenKoqis.Infrastructure.csproj" />
 </Solution>

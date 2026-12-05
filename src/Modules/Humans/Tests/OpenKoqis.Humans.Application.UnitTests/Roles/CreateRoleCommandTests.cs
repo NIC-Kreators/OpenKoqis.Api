@@ -10,7 +10,7 @@ using OpenKoqis.Humans.Application.Persistence;
 using OpenKoqis.Humans.Application.Services;
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Roles.Errors;
-using OpenKoqis.Shared.Kernel.Ids;
+using OpenKoqis.Shared.Application.Security;
 using static OpenKoqis.Humans.Application.UnitTests.Fixtures;
 
 namespace OpenKoqis.Humans.Application.UnitTests.Roles;
@@ -50,13 +50,13 @@ public class CreateRoleCommandTests
 
     private static CreateRoleCommandRequest RequestFor(
         string name = "Operators",
-        UserId? createdBy = null,
+        Caller? actor = null,
         params string[] accesses)
         => new()
         {
             Name = name,
             Accesses = accesses.Length > 0 ? accesses : ["bins:read"],
-            CreatedBy = createdBy ?? UserId.New(),
+            Actor = actor ?? CallerWith(),
         };
 
     /// <summary>
@@ -71,8 +71,9 @@ public class CreateRoleCommandTests
         _roleRepository.Add(Arg.Do<Role>(r => added = r));
         SetupProjectionSucceeds();
         SetupSaveSucceeds();
-        var creator = UserId.New();
-        var request = RequestFor("  Operators  ", creator, "bins:read", "bins:write", "users:read");
+        var actor = CallerWith();
+        var creator = actor.UserId;
+        var request = RequestFor("  Operators  ", actor, "bins:read", "bins:write", "users:read");
 
         // Act
         var result = await CreateHandler().Handle(request, CancellationToken.None);
@@ -139,7 +140,7 @@ public class CreateRoleCommandTests
     public async Task Handle_EmptyAccessList_ReturnsAtLeastOneAccessErrorAndCallsNoPort()
     {
         // Arrange
-        var request = new CreateRoleCommandRequest { Name = "Operators", Accesses = [], CreatedBy = UserId.New() };
+        var request = new CreateRoleCommandRequest { Name = "Operators", Accesses = [], Actor = CallerWith() };
 
         // Act
         var result = await CreateHandler().Handle(request, CancellationToken.None);
@@ -175,7 +176,7 @@ public class CreateRoleCommandTests
     public async Task Handle_EmptyCreatedBy_ReturnsCouldntDetermineCreatorAndCallsNoPort()
     {
         // Arrange
-        var request = RequestFor(createdBy: default(UserId));
+        var request = RequestFor(actor: CallerWith() with { UserId = default });
 
         // Act
         var result = await CreateHandler().Handle(request, CancellationToken.None);
@@ -193,7 +194,7 @@ public class CreateRoleCommandTests
     public async Task Handle_InvalidNameAndEmptyCreatedBy_ReturnsBothErrorsAndCallsNoPort()
     {
         // Arrange
-        var request = RequestFor("Op3rators", default(UserId));
+        var request = RequestFor("Op3rators", CallerWith() with { UserId = default });
 
         // Act
         var result = await CreateHandler().Handle(request, CancellationToken.None);
@@ -325,5 +326,98 @@ public class CreateRoleCommandTests
         // Assert
         result.IsError.Should().BeTrue();
         result.Errors.Select(e => e.Code).Should().Equal("Role.NameAlreadyExists");
+    }
+
+    /// <summary>
+    /// An access the actor's own access does not cover fails with a single <c>Caller.AccessNotCovered</c> forbidden
+    /// error, and no port is called.
+    /// </summary>
+    [Test]
+    public async Task Handle_AccessNotCoveredByActor_ReturnsAccessNotCoveredAndCallsNoPort()
+    {
+        // Arrange
+        var request = RequestFor(actor: CallerWith("bins:read"), accesses: "bins:write");
+
+        // Act
+        var result = await CreateHandler().Handle(request, CancellationToken.None);
+
+        // Assert
+        result.IsError.Should().BeTrue();
+        result.Errors.Should().ContainSingle();
+        result.Errors.Single().Code.Should().Be("Caller.AccessNotCovered");
+        result.Errors.Single().Type.Should().Be(ErrorType.Forbidden);
+        AssertNoPortCalled();
+    }
+
+    /// <summary>
+    /// Every access the actor does not cover is reported as its own error, and no port is called.
+    /// </summary>
+    [Test]
+    public async Task Handle_SeveralAccessesNotCoveredByActor_ReturnsOneErrorEachAndCallsNoPort()
+    {
+        // Arrange
+        var request = RequestFor(actor: CallerWith("bins:read"), accesses: ["bins:write", "users:read", "bins:read"]);
+
+        // Act
+        var result = await CreateHandler().Handle(request, CancellationToken.None);
+
+        // Assert
+        result.IsError.Should().BeTrue();
+        result.Errors.Select(e => e.Code).Should().Equal("Caller.AccessNotCovered", "Caller.AccessNotCovered");
+        AssertNoPortCalled();
+    }
+
+    /// <summary>
+    /// An access covered through a wildcard of the actor's own access is accepted.
+    /// </summary>
+    [Test]
+    public async Task Handle_AccessCoveredByActorWildcard_Succeeds()
+    {
+        // Arrange
+        SetupProjectionSucceeds();
+        SetupSaveSucceeds();
+        var request = RequestFor(actor: CallerWith("bins:*"), accesses: "bins:read");
+
+        // Act
+        var result = await CreateHandler().Handle(request, CancellationToken.None);
+
+        // Assert
+        result.IsError.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// The root actor needs no access of their own to define any access.
+    /// </summary>
+    [Test]
+    public async Task Handle_RootActorWithoutAccess_Succeeds()
+    {
+        // Arrange
+        SetupProjectionSucceeds();
+        SetupSaveSucceeds();
+        var request = RequestFor(actor: RootCaller(), accesses: "users:write");
+
+        // Act
+        var result = await CreateHandler().Handle(request, CancellationToken.None);
+
+        // Assert
+        result.IsError.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// Input errors are returned alone when an access is also not covered by the actor, and no port is called.
+    /// </summary>
+    [Test]
+    public async Task Handle_InvalidInputAndAccessNotCovered_ReturnsOnlyInputErrors()
+    {
+        // Arrange
+        var request = RequestFor(actor: CallerWith("bins:read"), accesses: ["not-an-access", "bins:write"]);
+
+        // Act
+        var result = await CreateHandler().Handle(request, CancellationToken.None);
+
+        // Assert
+        result.IsError.Should().BeTrue();
+        result.Errors.Select(e => e.Code).Should().Equal("Access.InvalidAccessString");
+        AssertNoPortCalled();
     }
 }
