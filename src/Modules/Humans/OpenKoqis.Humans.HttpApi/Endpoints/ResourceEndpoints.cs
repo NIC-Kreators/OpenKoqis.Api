@@ -1,0 +1,38 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using OpenKoqis.Humans.Application.Authorization;
+using OpenKoqis.Humans.HttpApi.Contracts;
+using OpenKoqis.Shared.HttpApi.Authorization;
+using OpenKoqis.Shared.Kernel.Access;
+
+namespace OpenKoqis.Humans.HttpApi.Endpoints;
+
+internal static class ResourceEndpoints
+{
+    public static IEndpointRouteBuilder MapResourceEndpoints(this IEndpointRouteBuilder api)
+    {
+        var group = api.MapGroup("/resources").WithTags("Resources");
+
+        group.MapGet("/", GetResources)
+            .RequireAccess(RoleResource.Name, RoleResource.Read)
+            .WithName("GetResources")
+            .WithSummary("Lists every resource, with its allowed permissions, that access can be granted on.")
+            .Produces<IReadOnlyList<ResourceResponse>>();
+
+        return api;
+    }
+
+    private static IResult GetResources(IEnumerable<IResourceCatalog> catalogs)
+    {
+        IReadOnlyList<ResourceResponse> resources =
+        [
+            .. catalogs
+                .SelectMany(catalog => catalog.All)
+                .OrderBy(resource => resource.Name, StringComparer.Ordinal)
+                .Select(ResourceResponse.From),
+        ];
+
+        return TypedResults.Ok(resources);
+    }
+}
