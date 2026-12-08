@@ -1,7 +1,7 @@
 <Solution>
   <Folder Name="/Host/">
     <Project Path="src/Host/OpenKoqis.AppHost/OpenKoqis.AppHost.csproj" />
-    <Project Path="src/Host/OpenKoqis.Host/OpenKoqis.Host.csproj" />
+    <Project Path="src/Host/OpenKoqis.Server/OpenKoqis.Server.csproj" />
     <Project Path="src/Host/OpenKoqis.ServiceDefaults/OpenKoqis.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/Modules/" />

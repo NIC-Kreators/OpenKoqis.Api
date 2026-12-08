@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using OpenKoqis.Application.Features.ShiftLogs.Commands;
 using OpenKoqis.Application.Features.ShiftLogs.Queries;
 
-namespace OpenKoqis.Host.Controllers;
+namespace OpenKoqis.Server.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]

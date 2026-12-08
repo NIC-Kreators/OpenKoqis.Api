@@ -1,7 +1,7 @@
 using MongoDB.Driver;
 using OpenKoqis.Domain.Models;
 
-namespace OpenKoqis.Host.Services;
+namespace OpenKoqis.Server.Services;
 
 public class MongoDbService
 {

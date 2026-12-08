@@ -6,7 +6,7 @@ using MQTTnet;
 using OpenKoqis.Application.Features.Bins.Commands;
 using OpenKoqis.Domain.Models;
 
-namespace OpenKoqis.Host.Mqtt;
+namespace OpenKoqis.Server.Mqtt;
 
 public class MqttClientService(
     IConfiguration config,

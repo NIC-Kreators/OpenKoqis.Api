@@ -1,4 +1,4 @@
-namespace OpenKoqis.Host.Options;
+namespace OpenKoqis.Server.Options;
 
 public class MongoOptions
 {

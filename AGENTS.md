@@ -31,7 +31,7 @@ dotnet format OpenKoqis.Api.slnx
 
 `aspire run` is the normal way to run locally — `src/aspire.config.json` points at the AppHost, which starts the
 containers, injects their connection details, and runs the host with `Humans:Database:MigrateOnStartup=true`. There is
-no Docker Compose file. Running `dotnet run --project src/Host/OpenKoqis.Host` directly requires Postgres, Keycloak,
+no Docker Compose file. Running `dotnet run --project src/Host/OpenKoqis.Server` directly requires Postgres, Keycloak,
 Garnet, MongoDB and an MQTT broker already running and configured.
 
 Test projects sit under `src/**/Tests/`, named `{Project}.UnitTests` or `{Project}.IntegrationTests`. The
@@ -49,7 +49,7 @@ All projects target `net11.0`. See `OpenKoqis.Api.slnx`:
 
 ```
 src/Host/
-  OpenKoqis.Host            web host: Program.cs, legacy controllers, MQTT
+  OpenKoqis.Server          web server: Program.cs, legacy controllers, MQTT
   OpenKoqis.AppHost         Aspire orchestration (config/keycloak, config/mosquitto)
   OpenKoqis.ServiceDefaults Aspire defaults (OTel, health, resilience, discovery)
 src/Shared/
@@ -182,7 +182,7 @@ standard resilience handlers, and service discovery. The OTLP exporter activates
 ## Configuration
 
 Config merges `appsettings.json`, environment variables, and a `.env` file in the working directory (DotNetEnv). Copy
-`src/Host/OpenKoqis.Host/.env.example` → `src/Host/OpenKoqis.Host/.env`:
+`src/Host/OpenKoqis.Server/.env.example` → `src/Host/OpenKoqis.Server/.env`:
 
 | Variable                          | Purpose                           |
 |-----------------------------------|-----------------------------------|
@@ -212,7 +212,7 @@ broken on your machine.
   database is `openkoqis`. Aspire's Mosquitto endpoint is likewise not consumed — `MQTT_HOST` / `MQTT_PORT` come from
   `.env`.
 - **The root `.env.example` is stale** — `MONGODB_*`, `GRAFANA_*`, `SEQ_API_KEY` are left over from the removed Compose
-  stack; the live one is `src/Host/OpenKoqis.Host/.env.example`. Likewise `appsettings.json` points Serilog at
+  stack; the live one is `src/Host/OpenKoqis.Server/.env.example`. Likewise `appsettings.json` points Serilog at
   `http://open-koqis.otel-collector:4318`, a host that no longer exists.
 - **Collection names are string literals** repeated across handlers, while `MongoOptions` defines the same names as
   configuration (including a `UsersCollection` nothing uses). The options are effectively unused.

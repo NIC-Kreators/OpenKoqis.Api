@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
-using OpenKoqis.Host.Options;
-using OpenKoqis.Host.Services;
+using OpenKoqis.Server.Options;
+using OpenKoqis.Server.Services;
 
-namespace OpenKoqis.Host.Extensions;
+namespace OpenKoqis.Server.Extensions;
 
 public static class DbExtension
 {

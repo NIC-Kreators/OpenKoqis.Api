@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using OpenKoqis.Application.Features.Alerts.Commands;
 using OpenKoqis.Application.Features.Alerts.Queries;
 
-namespace OpenKoqis.Host.Controllers;
+namespace OpenKoqis.Server.Controllers;
 
 public class AlertsController(ISender sender) : ApiController
 {

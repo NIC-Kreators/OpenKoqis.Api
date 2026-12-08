@@ -1,6 +1,6 @@
 using Scalar.AspNetCore;
 
-namespace OpenKoqis.Host.Extensions;
+namespace OpenKoqis.Server.Extensions;
 
 public static class ScalarExtensions
 {

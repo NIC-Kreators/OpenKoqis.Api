@@ -2,7 +2,7 @@
 
 ## 📂 Project Layout
 
-* `src/Host/OpenKoqis.Host` — the web host (ASP.NET Core): `Program.cs`, the legacy MongoDB controllers, MQTT ingestion
+* `src/Host/OpenKoqis.Server` — the web host (ASP.NET Core): `Program.cs`, the legacy MongoDB controllers, MQTT ingestion
 * `src/Host/OpenKoqis.AppHost` — the Aspire orchestrator used for local development (see below); its `config/` folder holds the Keycloak realm (`config/keycloak/`) and the Mosquitto configuration (`config/mosquitto/`)
 * `src/Host/OpenKoqis.ServiceDefaults` — shared OpenTelemetry/health-check/resilience wiring, referenced by the host
 * `src/Modules/{Module}/` — one folder per module: `Domain`, `Application`, `Infrastructure`, `HttpApi`, and `Tests/` (currently Humans)
@@ -22,9 +22,9 @@ This is the way to run the project day-to-day. The section below on container bu
 ### First-time setup
 1. Copy the environment file and fill in the values it needs:
    ```bash
-   cp src/Host/OpenKoqis.Host/.env.example src/Host/OpenKoqis.Host/.env
+   cp src/Host/OpenKoqis.Server/.env.example src/Host/OpenKoqis.Server/.env
    ```
-   This is read by the host (`OpenKoqis.Host`) at startup for its legacy MongoDB and MQTT settings — separate from the AppHost parameters below.
+   This is read by the host (`OpenKoqis.Server`) at startup for its legacy MongoDB and MQTT settings — separate from the AppHost parameters below.
 
 2. Set the database passwords used by the AppHost:
    ```bash
@@ -42,7 +42,7 @@ Prefer the terminal? Install the [Aspire CLI](https://aspire.dev/docs/cli/instal
 
 This starts:
 * `OpenKoqis.AppHost` — the orchestrator, which starts and wires together everything below
-* `OpenKoqis.Host` — the web host, running directly (not containerized) for fast iteration/hot reload; it waits for Postgres and Keycloak and applies the Humans migrations on startup
+* `OpenKoqis.Server` — the web host, running directly (not containerized) for fast iteration/hot reload; it waits for Postgres and Keycloak and applies the Humans migrations on startup
 * PostgreSQL — as a container; each module owns a schema in it
 * Keycloak — as a container, importing the `openkoqis` realm from `src/Host/OpenKoqis.AppHost/config/keycloak/`
 * Garnet (Redis-compatible store) — as a container, used for distributed locks
@@ -82,7 +82,7 @@ This project leverages native .NET container support. You do not need a `Dockerf
 * [Docker Desktop](https://docker.com) or a running Docker daemon
 
 ### How to Build the Container Image
-Run the following standard .NET CLI command in `src/Host/OpenKoqis.Host` to build and publish the application directly to your local Docker daemon:
+Run the following standard .NET CLI command in `src/Host/OpenKoqis.Server` to build and publish the application directly to your local Docker daemon:
 
 ```bash
 dotnet publish --os linux --arch x64 -c Release /t:PublishContainer

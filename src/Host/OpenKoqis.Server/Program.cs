@@ -1,6 +1,6 @@
 using DotNetEnv.Configuration;
-using OpenKoqis.Host.Extensions;
-using OpenKoqis.Host.Mqtt;
+using OpenKoqis.Server.Extensions;
+using OpenKoqis.Server.Mqtt;
 using OpenKoqis.Humans.HttpApi;
 using OpenKoqis.Shared.HttpApi;
 using OpenKoqis.Shared.HttpApi.OpenApi;

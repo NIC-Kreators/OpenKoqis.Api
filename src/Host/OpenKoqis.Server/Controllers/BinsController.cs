@@ -6,7 +6,7 @@ using OpenKoqis.Application.Features.Bins.Commands;
 using OpenKoqis.Application.Features.Bins.Queries;
 using OpenKoqis.Domain.Models;
 
-namespace OpenKoqis.Host.Controllers;
+namespace OpenKoqis.Server.Controllers;
 
 public class BinsController(ISender mediator) : ApiController
 {

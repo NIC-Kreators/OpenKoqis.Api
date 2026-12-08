@@ -1,7 +1,7 @@
 using ErrorOr;
 using Microsoft.AspNetCore.Mvc;
 
-namespace OpenKoqis.Host.Controllers;
+namespace OpenKoqis.Server.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]

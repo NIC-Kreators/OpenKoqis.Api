@@ -4,7 +4,7 @@ using OpenKoqis.Application.Features.CleaningLogs.Commands;
 using OpenKoqis.Application.Features.CleaningLogs.Queries;
 using OpenKoqis.Domain.Models;
 
-namespace OpenKoqis.Host.Controllers;
+namespace OpenKoqis.Server.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]

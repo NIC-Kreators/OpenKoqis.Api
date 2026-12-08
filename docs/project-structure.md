@@ -40,7 +40,7 @@ src/
     ChipTune/        (same four)
 
   Host/
-    OpenKoqis.Host/
+    OpenKoqis.Server/
     OpenKoqis.AppHost/
     OpenKoqis.ServiceDefaults/
 ```
@@ -144,7 +144,7 @@ cost with no return.
 
 ## Host
 
-### `OpenKoqis.Host`
+### `OpenKoqis.Server`
 
 The composition root, and the only project that references module `HttpApi` projects:
 
@@ -197,7 +197,7 @@ in [device-provisioning.md](device-provisioning.md) before it is made in code.
 2. A module never references another module's `Domain`, `Application`, or
    `Infrastructure`. Cross-module communication goes through the other module's
    in-process contracts, or through domain events.
-3. Only `OpenKoqis.Host` references module `HttpApi` projects.
+3. Only `OpenKoqis.Server` references module `HttpApi` projects.
 4. Nothing references `Host` or `AppHost`.
 5. `Shared.Kernel` references nothing inside the solution.
 
@@ -221,7 +221,7 @@ point of this layout; untested boundaries are just a folder convention.
 | TimeMachine module          | ⚪     |                                                                                           |
 | TruckBrain module           | ⚪     |                                                                                           |
 | ChipTune module             | ⚪     |                                                                                           |
-| `OpenKoqis.Host`            | 🟡     | `src/Host/OpenKoqis.Host`: host, legacy MongoDB controllers and MQTT, the Humans module   |
+| `OpenKoqis.Server`          | 🟡     | `src/Host/OpenKoqis.Server`: legacy MongoDB controllers, MQTT, the Humans module          |
 | `OpenKoqis.AppHost`         | 🟡     | `src/Host/OpenKoqis.AppHost`: Mongo, Mosquitto, Postgres, Keycloak, Garnet                |
 | `OpenKoqis.ServiceDefaults` | 🟢     | `src/Host/OpenKoqis.ServiceDefaults`                                                      |
 | Architecture tests          | ⚪     | Humans and `Shared` have unit and integration tests; no architecture tests                |

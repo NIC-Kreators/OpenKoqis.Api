@@ -2,7 +2,7 @@ using OpenKoqis.AppHost.Resources;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-builder.AddProject<Projects.OpenKoqis_Host>("openkoqis-api")
+builder.AddProject<Projects.OpenKoqis_Server>("openkoqis-api")
     .WithEnvironment("Humans__Database__MigrateOnStartup", "true")
     .WithMongo(builder)
     .WithPostgres(builder)

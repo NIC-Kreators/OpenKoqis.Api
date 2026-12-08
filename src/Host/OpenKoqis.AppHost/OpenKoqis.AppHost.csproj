@@ -12,12 +12,12 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="../OpenKoqis.Host/OpenKoqis.Host.csproj" />
+        <ProjectReference Include="../OpenKoqis.Server/OpenKoqis.Server.csproj" />
     </ItemGroup>
 
     <ItemGroup>
         <PackageReference Include="Aspire.Hosting.Garnet" Version="13.6.4" />
-    <PackageReference Include="Aspire.Hosting.Keycloak" Version="13.6.4-preview.1.26523.11" />
+        <PackageReference Include="Aspire.Hosting.Keycloak" Version="13.6.4-preview.1.26523.11" />
         <PackageReference Include="Aspire.Hosting.MongoDB" Version="13.6.4" />
         <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="13.6.4" />
     </ItemGroup>
