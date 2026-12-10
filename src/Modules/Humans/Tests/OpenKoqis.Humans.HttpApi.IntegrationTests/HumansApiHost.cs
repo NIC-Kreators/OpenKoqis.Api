@@ -39,7 +39,7 @@ public sealed class HumansApiHost : IAsyncDisposable
         builder.Configuration.AddInMemoryCollection(config);
 
         builder.Services.AddSharedInfrastructure(builder.Configuration);
-        builder.Services.AddSharedHttpApi();
+        builder.Services.AddSharedHttpApiSettings();
         builder.Services.AddHumans(builder.Configuration);
         builder.Services.AddMediator(o => o.ServiceLifetime = ServiceLifetime.Scoped);
 

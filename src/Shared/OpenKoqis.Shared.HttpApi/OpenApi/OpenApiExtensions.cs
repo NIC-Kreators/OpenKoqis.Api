@@ -36,8 +36,9 @@ public static class OpenApiExtensions
 
             options.AddOperationTransformer((operation, context, _) =>
             {
-                var protectedEndpoint = context.Description.ActionDescriptor.EndpointMetadata
-                    .Any(m => m is IAuthorizeData);
+                var metadata = context.Description.ActionDescriptor.EndpointMetadata;
+                var protectedEndpoint = metadata.Any(m => m is IAuthorizeData)
+                    && !metadata.Any(m => m is IAllowAnonymous);
                 if (protectedEndpoint)
                 {
                     operation.Security ??= [];

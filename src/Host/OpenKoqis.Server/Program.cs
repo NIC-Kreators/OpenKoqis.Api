@@ -1,7 +1,7 @@
 using DotNetEnv.Configuration;
+using OpenKoqis.Humans.HttpApi;
 using OpenKoqis.Server.Extensions;
 using OpenKoqis.Server.Mqtt;
-using OpenKoqis.Humans.HttpApi;
 using OpenKoqis.Shared.HttpApi;
 using OpenKoqis.Shared.HttpApi.OpenApi;
 using OpenKoqis.Shared.Infrastructure;
@@ -24,7 +24,7 @@ builder.Host.UseSerilog((context, configuration) =>
 builder.Services.AddDbContext(builder.Configuration);
 
 builder.Services.AddSharedInfrastructure(builder.Configuration);
-builder.Services.AddSharedHttpApi();
+builder.Services.AddSharedHttpApiSettings();
 builder.Services.AddHumans(builder.Configuration);
 
 builder.Services.AddControllers();
@@ -37,6 +37,7 @@ var app = builder.Build();
 app.MapDefaultEndpoints();
 
 app.UseSerilogRequestLogging();
+app.UseExceptionHandler();
 
 app.UseAuthentication();
 app.UseAuthorization();

@@ -527,4 +527,26 @@ public class UpdateUserAccessCommandTests
         result.Errors.Select(e => e.Code).Should().Equal("Access.InvalidAccessString");
         AssertNoPortCalled();
     }
+
+    /// <summary>
+    /// An actor cannot change their own access: <c>User.CannotChangeOwnAccess</c> forbidden error is returned and no
+    /// port is called.
+    /// </summary>
+    [Test]
+    public async Task Handle_ActorTargetsSelf_ReturnsCannotChangeOwnAccessAndCallsNoPort()
+    {
+        // Arrange
+        var actor = CallerWith("bins:read");
+        var request = RequestWithActor(actor.UserId, actor, ["bins:read"]);
+
+        // Act
+        var result = await CreateHandler().Handle(request, CancellationToken.None);
+
+        // Assert
+        result.IsError.Should().BeTrue();
+        result.Errors.Should().ContainSingle();
+        result.Errors.Single().Code.Should().Be("User.CannotChangeOwnAccess");
+        result.Errors.Single().Type.Should().Be(ErrorType.Forbidden);
+        AssertNoPortCalled();
+    }
 }

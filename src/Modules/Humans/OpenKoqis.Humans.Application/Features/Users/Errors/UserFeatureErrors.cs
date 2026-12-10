@@ -34,4 +34,11 @@ public static class UserFeatureErrors
     public static Error PasswordNotAllowedForExistingIdentity => Error.Validation(
         code: "User.PasswordNotAllowedForExistingIdentity",
         description: "A password can only be set when a new identity is created; this login already has one.");
+
+    /// <summary>
+    /// The actor tried to change their own role or dedicated access.
+    /// </summary>
+    public static Error CannotChangeOwnAccess => Error.Forbidden(
+        code: "User.CannotChangeOwnAccess",
+        description: "You cannot change your own access.");
 }

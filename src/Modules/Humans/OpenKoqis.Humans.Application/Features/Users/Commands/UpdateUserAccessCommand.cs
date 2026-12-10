@@ -43,9 +43,10 @@ public record UpdateUserAccessCommandResponse
 /// <summary>
 /// Replaces the role and dedicated access of a user, saves them, then pushes them through
 /// <see cref="IAccessProjection"/>. Idempotent: repeating a request re-projects the same access, which is how a
-/// failed projection is recovered. The actor may only hand out accesses their own access covers: every uncovered
-/// dedicated access or access of the role is returned as <see cref="CallerErrors.AccessNotCovered(Access)"/> before
-/// the user is changed.
+/// failed projection is recovered. The actor cannot change their own access
+/// (<see cref="UserFeatureErrors.CannotChangeOwnAccess"/>), and may only hand out accesses their own access covers:
+/// every uncovered dedicated access or access of the role is returned as
+/// <see cref="CallerErrors.AccessNotCovered(Access)"/> before the user is changed.
 /// </summary>
 public class UpdateUserAccessCommandHandler(
     IHumansUnitOfWork unitOfWork,
@@ -77,6 +78,9 @@ public class UpdateUserAccessCommandHandler(
 
         if (inputErrors.Count is not 0)
             return inputErrors;
+
+        if (request.Actor.UserId == request.Id)
+            return UserFeatureErrors.CannotChangeOwnAccess;
 
         var uncovered = UncoveredBy(request.Actor, accesses);
 

@@ -11,14 +11,16 @@ namespace OpenKoqis.Shared.HttpApi;
 public static class SharedHttpApiExtensions
 {
     /// <summary>
-    /// Registers the HTTP context accessor, problem details, authorization, and the caller authorization handler.
+    /// Registers the HTTP context accessor, problem details, strict JSON nullability, authorization, and the caller
+    /// authorization handler.
     /// </summary>
-    public static IServiceCollection AddSharedHttpApi(this IServiceCollection services)
+    public static IServiceCollection AddSharedHttpApiSettings(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddHttpContextAccessor();
         services.AddProblemDetails();
+        services.ConfigureHttpJsonOptions(options => options.SerializerOptions.RespectNullableAnnotations = true);
         services.AddAuthorization();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IAuthorizationHandler, CallerAuthorizationHandler>());
 
