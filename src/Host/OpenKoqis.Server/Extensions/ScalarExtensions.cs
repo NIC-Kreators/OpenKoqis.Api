@@ -9,7 +9,7 @@ public static class ScalarExtensions
         if (app.Environment.IsDevelopment())
         {
             app.MapOpenApi();
-            app.MapScalarApiReference("/docs", options =>
+            app.MapScalarApiReference("/api/docs", options =>
             {
                 options
                     .WithTitle("OpenKoqis API")
