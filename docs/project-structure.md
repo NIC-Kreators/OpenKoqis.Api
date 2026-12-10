@@ -3,10 +3,9 @@
 Solution layout, project boundaries, and the dependency rules between them.
 
 > [!warning] This is not documentation of the current codebase.
-> It describes the **desired** structure. `src/` currently holds a flat, non-modular
-> four-project solution (`OpenKoqis.Domain` / `.Application` / `.Infrastructure` /
-> `.Api`); everything below is the target to migrate toward. See
-> [README.md](README.md) for how these documents relate to the code.
+> It describes the **desired** structure. `src/` follows it for `Shared` and the Humans module, with the legacy
+> `OpenKoqis.Domain` / `OpenKoqis.Application` projects still holding everything else; the status table at the bottom
+> says how far along each piece is. See [README.md](README.md) for how these documents relate to the code.
 
 ## Shape
 
@@ -23,14 +22,16 @@ know.
 src/
   Shared/
     OpenKoqis.Shared.Kernel/
-    OpenKoqis.Shared.Api/
+    OpenKoqis.Shared.Application/
+    OpenKoqis.Shared.Infrastructure/
+    OpenKoqis.Shared.HttpApi/
 
   Modules/
     Humans/
       OpenKoqis.Humans.Domain/
       OpenKoqis.Humans.Application/
       OpenKoqis.Humans.Infrastructure/
-      OpenKoqis.Humans.Api/
+      OpenKoqis.Humans.HttpApi/
     Geography/       (same four)
     BinVentory/      (same four)
     Sensorium/       (same four)
@@ -39,7 +40,7 @@ src/
     ChipTune/        (same four)
 
   Host/
-    OpenKoqis.Host/
+    OpenKoqis.Server/
     OpenKoqis.AppHost/
     OpenKoqis.ServiceDefaults/
 ```
@@ -82,7 +83,7 @@ its code.
 References `Application`, `Domain`, `Shared.Kernel`. Exposes one registration extension,
 `AddBinVentoryInfrastructure(IServiceCollection, IConfiguration)`.
 
-### `OpenKoqis.BinVentory.Api`
+### `OpenKoqis.BinVentory.HttpApi`
 
 The module's HTTP surface — endpoints, request/response contracts, mapping — plus the single public registration
 extension that wires the whole module up:
@@ -98,7 +99,7 @@ public static IServiceCollection AddBinVentory(
 }
 ```
 
-References `Application`, `Infrastructure`, `Shared.Kernel`, `Shared.Api`. This is the only project outside the module
+References `Application`, `Infrastructure`, `Shared.Kernel`, `Shared.HttpApi`. This is the only project outside the module
 anyone is allowed to reference.
 
 ## Shared
@@ -121,19 +122,31 @@ different entities cannot be compared or passed for one another. An id that anot
 stores — `UserId`, `LocationId` — lives in `Shared.Kernel.Ids`; an id only its own module uses — `RoleId` — lives next
 to its entity.
 
-### `OpenKoqis.Shared.Api`
+### `OpenKoqis.Shared.Application`
 
-Web-layer plumbing every module's `Api` project repeats otherwise: problem details, exception handling, the
-authorization handler that evaluates `Access`, pagination, endpoint conventions.
+Ports shared by modules: the unit of work, the lock manager, the `Caller` and the `ICallerResolver` that loads it,
+pagination DTOs.
 
-Split out `Shared.Application` and `Shared.Infrastructure` only once there is real content for them. Empty layers
-created for symmetry are a cost with no return.
+### `OpenKoqis.Shared.Infrastructure`
+
+Adapters for the shared ports: the Redis-protocol (Garnet) lock manager and its registration,
+`AddSharedInfrastructure`.
+
+### `OpenKoqis.Shared.HttpApi`
+
+Web-layer plumbing every module's `HttpApi` project repeats otherwise: caller authorization (`RequireAccess` and
+`RequireCaller` endpoint conventions, backed by a handler that resolves the caller per request and evaluates
+`Access`), error-to-problem-details mapping, the `/api/v1` route group, `PageQuery` / `PageResponse<T>`, and the
+OpenAPI bearer scheme.
+
+Split out further shared layers only once there is real content for them. Empty layers created for symmetry are a
+cost with no return.
 
 ## Host
 
-### `OpenKoqis.Host`
+### `OpenKoqis.Server`
 
-The composition root, and the only project that references module `Api` projects:
+The composition root, and the only project that references module `HttpApi` projects:
 
 ```csharp
 builder.Services
@@ -183,8 +196,8 @@ in [device-provisioning.md](device-provisioning.md) before it is made in code.
 1. A module's `Domain` references `Shared.Kernel` and nothing else.
 2. A module never references another module's `Domain`, `Application`, or
    `Infrastructure`. Cross-module communication goes through the other module's
-   `Api`-level contracts, or through domain events.
-3. Only `OpenKoqis.Host` references module `Api` projects.
+   in-process contracts, or through domain events.
+3. Only `OpenKoqis.Server` references module `HttpApi` projects.
 4. Nothing references `Host` or `AppHost`.
 5. `Shared.Kernel` references nothing inside the solution.
 
@@ -194,21 +207,21 @@ point of this layout; untested boundaries are just a folder convention.
 
 ## Implementation status
 
-| Item                        | Status | Notes                                                                                 |
-|-----------------------------|--------|---------------------------------------------------------------------------------------|
-| Modular layout              | 🟡     | Humans and `Shared` follow it; everything else is still in the legacy layers           |
-| `Shared.Kernel`             | 🟡     | No coordinate types yet                                                               |
-| `Shared.Application`        | 🟢     | Ports shared by modules: unit of work, lock manager, pagination                       |
-| `Shared.Infrastructure`     | 🟢     | Lock manager over Garnet                                                              |
-| `Shared.Api`                | ⚪     |                                                                                       |
-| Humans module               | 🟡     | `Domain`, `Application`, `Infrastructure` (Postgres, Keycloak); no `Api`, not in host |
-| Geography module            | ⚪     |                                                                                       |
-| BinVentory module           | ⚪     |                                                                                       |
-| Sensorium module            | ⚪     |                                                                                       |
-| TimeMachine module          | ⚪     |                                                                                       |
-| TruckBrain module           | ⚪     |                                                                                       |
-| ChipTune module             | ⚪     |                                                                                       |
-| `OpenKoqis.Host`            | 🟡     | `OpenKoqis.Api` is host + controllers + MQTT                                          |
-| `OpenKoqis.AppHost`         | 🟡     | `OpenKoqis.Api.AppHost`; Mongo, Mosquitto, Postgres, Keycloak, Garnet                 |
-| `OpenKoqis.ServiceDefaults` | 🟢     | `OpenKoqis.Api.ServiceDefaults`                                                       |
-| Architecture tests          | ⚪     | Humans and `Shared` have unit and integration tests; no architecture tests            |
+| Item                        | Status | Notes                                                                                     |
+|-----------------------------|--------|-------------------------------------------------------------------------------------------|
+| Modular layout              | 🟡     | Humans and `Shared` follow it; everything else is still in the legacy layers              |
+| `Shared.Kernel`             | 🟡     | No coordinate types yet                                                                   |
+| `Shared.Application`        | 🟢     | Unit of work, lock manager, `Caller` and `ICallerResolver`, pagination DTOs               |
+| `Shared.Infrastructure`     | 🟢     | Lock manager over Garnet                                                                  |
+| `Shared.HttpApi`            | 🟢     | Caller authorization, problem details, `/api/v1` group, pagination, OpenAPI bearer scheme |
+| Humans module               | 🟢     | `Domain`, `Application`, `Infrastructure`, `HttpApi`; wired into the host                 |
+| Geography module            | ⚪     |                                                                                           |
+| BinVentory module           | ⚪     |                                                                                           |
+| Sensorium module            | ⚪     |                                                                                           |
+| TimeMachine module          | ⚪     |                                                                                           |
+| TruckBrain module           | ⚪     |                                                                                           |
+| ChipTune module             | ⚪     |                                                                                           |
+| `OpenKoqis.Server`          | 🟡     | `src/Host/OpenKoqis.Server`: legacy MongoDB controllers, MQTT, the Humans module          |
+| `OpenKoqis.AppHost`         | 🟡     | `src/Host/OpenKoqis.AppHost`: Mongo, Mosquitto, Postgres, Keycloak, Garnet                |
+| `OpenKoqis.ServiceDefaults` | 🟢     | `src/Host/OpenKoqis.ServiceDefaults`                                                      |
+| Architecture tests          | ⚪     | Humans and `Shared` have unit and integration tests; no architecture tests                |

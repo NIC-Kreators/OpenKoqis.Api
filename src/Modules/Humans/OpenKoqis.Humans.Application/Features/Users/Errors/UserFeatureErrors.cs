@@ -14,6 +14,10 @@ public static class UserFeatureErrors
         code: "User.NotFound",
         description: $"No user with id '{id}' exists.");
 
+    public static Error NotFoundByIdentity(string identityId) => Error.NotFound(
+        code: "User.NotFoundByIdentity",
+        description: $"No active user is linked to identity '{identityId}'.");
+
     /// <summary>
     /// The user change was saved, but its access could not be pushed to the identity provider. The user's tokens
     /// don't carry the change yet; repeating the access update re-projects it. The user id is in the metadata
@@ -30,4 +34,11 @@ public static class UserFeatureErrors
     public static Error PasswordNotAllowedForExistingIdentity => Error.Validation(
         code: "User.PasswordNotAllowedForExistingIdentity",
         description: "A password can only be set when a new identity is created; this login already has one.");
+
+    /// <summary>
+    /// The actor tried to change their own role or dedicated access.
+    /// </summary>
+    public static Error CannotChangeOwnAccess => Error.Forbidden(
+        code: "User.CannotChangeOwnAccess",
+        description: "You cannot change your own access.");
 }

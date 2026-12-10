@@ -38,6 +38,11 @@ public interface IUserRepository
     Task<bool> IsIdentityLinked(string identityId, CancellationToken ct = default);
 
     /// <summary>
+    /// Whether a non-deleted persisted user is linked to the identity <paramref name="identityId"/>.
+    /// </summary>
+    Task<bool> IsIdentityLinkedToActiveUser(string identityId, CancellationToken ct = default);
+
+    /// <summary>
     /// Returns the subset of <paramref name="identityIds"/> that persisted users, soft-deleted ones included, are linked to.
     /// </summary>
     Task<IReadOnlySet<string>> GetLinkedIdentityIds(IReadOnlyCollection<string> identityIds, CancellationToken ct = default);

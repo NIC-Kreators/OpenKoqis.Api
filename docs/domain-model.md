@@ -424,10 +424,10 @@ Markers: ⚪ planned · 🟡 partial, diverges from this document · 🟢 matche
 
 | Context / Aggregate | Status | Notes                                                                       |
 |---------------------|--------|-----------------------------------------------------------------------------|
-| Shared kernel       | 🟡     | No coordinate types yet; no module declares `Resource`s                     |
-| Humans — `Identity` | 🟡     | Keycloak adapter exists; no API exposes it                                  |
-| Humans — `Role`     | 🟢     | Persisted in Postgres and projected into Keycloak; not exposed by an API    |
-| Humans — `User`     | 🟡     | Persisted in Postgres; the live API still uses the legacy `User`            |
+| Shared kernel       | 🟡     | No coordinate types yet; only Humans declares `Resource`s                   |
+| Humans — `Identity` | 🟡     | Keycloak adapter; identities are searchable over HTTP                       |
+| Humans — `Role`     | 🟢     | Persisted in Postgres, projected into Keycloak, managed over HTTP           |
+| Humans — `User`     | 🟡     | Persisted in Postgres and managed over HTTP                                 |
 | Geography           | ⚪      |                                                                             |
 | BinVentory          | 🟡     | `Bin` exists; no `BinGroup`, `Device` or `BinInstall`                       |
 | Sensorium           | 🟡     | Only an unstarted `MqttClientService`; no validation, routing or cleaning   |

@@ -74,6 +74,22 @@ internal sealed class UserReadStore(HumansDbContext dbContext) : IUserReadStore
         return row is null ? null : ToDto(row);
     }
 
+    public async Task<UserDto?> GetActiveUserByIdentityId(string identityId, CancellationToken ct = default)
+    {
+        var row = await _dbContext.Database.SqlQuery<UserRow>(
+            $"""
+            SELECT u.id AS id, u.identity_id AS identity_id, u.login AS login, u.email AS email,
+                   u.phone_number AS phone_number, u.full_name AS full_name, u.is_root AS is_root,
+                   u.role_id AS role_id, r.name AS role_name, u.dedicated_access AS dedicated_access,
+                   u.location_id AS location_id, u.created_at AS created_at, u.deleted_at AS deleted_at
+            FROM humans.users u
+            LEFT JOIN humans.roles r ON r.id = u.role_id
+            WHERE u.identity_id = {identityId} AND u.deleted_at IS NULL
+            """).SingleOrDefaultAsync(ct);
+
+        return row is null ? null : ToDto(row);
+    }
+
     private static UserDto ToDto(UserRow row) => new()
     {
         Id = new UserId(row.Id),

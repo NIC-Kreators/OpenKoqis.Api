@@ -10,6 +10,7 @@ using OpenKoqis.Humans.Application.Services;
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users;
 using OpenKoqis.Humans.Domain.Users.Errors;
+using OpenKoqis.Shared.Application.Security;
 using OpenKoqis.Shared.Kernel.Access;
 using OpenKoqis.Shared.Kernel.Ids;
 
@@ -27,6 +28,11 @@ public class UpdateUserAccessCommandRequest : ICommand<ErrorOr<UpdateUserAccessC
     /// Accesses granted to the user directly, each written as <c>resource:permission,permission</c>.
     /// </summary>
     public required IReadOnlyList<string> DedicatedAccess { get; init; }
+
+    /// <summary>
+    /// The user changing the access.
+    /// </summary>
+    public required Caller Actor { get; init; }
 }
 
 public record UpdateUserAccessCommandResponse
@@ -37,7 +43,10 @@ public record UpdateUserAccessCommandResponse
 /// <summary>
 /// Replaces the role and dedicated access of a user, saves them, then pushes them through
 /// <see cref="IAccessProjection"/>. Idempotent: repeating a request re-projects the same access, which is how a
-/// failed projection is recovered.
+/// failed projection is recovered. The actor cannot change their own access
+/// (<see cref="UserFeatureErrors.CannotChangeOwnAccess"/>), and may only hand out accesses their own access covers:
+/// every uncovered dedicated access or access of the role is returned as
+/// <see cref="CallerErrors.AccessNotCovered(Access)"/> before the user is changed.
 /// </summary>
 public class UpdateUserAccessCommandHandler(
     IHumansUnitOfWork unitOfWork,
@@ -70,6 +79,14 @@ public class UpdateUserAccessCommandHandler(
         if (inputErrors.Count is not 0)
             return inputErrors;
 
+        if (request.Actor.UserId == request.Id)
+            return UserFeatureErrors.CannotChangeOwnAccess;
+
+        var uncovered = UncoveredBy(request.Actor, accesses);
+
+        if (uncovered.Count is not 0)
+            return uncovered;
+
         var user = await userRepository.GetUserWithId(request.Id, cancellationToken);
 
         if (user is null)
@@ -83,6 +100,11 @@ public class UpdateUserAccessCommandHandler(
 
             if (role is null)
                 return RoleFeatureErrors.NotFound(roleId);
+
+            var uncoveredByRole = UncoveredBy(request.Actor, role.Accesses);
+
+            if (uncoveredByRole.Count is not 0)
+                return uncoveredByRole;
         }
 
         var roleUpdated = user.UpdateRole(role);
@@ -105,6 +127,9 @@ public class UpdateUserAccessCommandHandler(
 
         return new UpdateUserAccessCommandResponse { User = UserDto.FromUser(user, role) };
     }
+
+    private static List<Error> UncoveredBy(Caller actor, IEnumerable<Access> accesses)
+        => [.. accesses.Where(a => !actor.Covers(a)).Select(CallerErrors.AccessNotCovered)];
 
     private async Task<bool> TryProjectAsync(User user, Role? role, CancellationToken cancellationToken)
     {

@@ -7,8 +7,8 @@ using OpenKoqis.Humans.Application.Persistence;
 using OpenKoqis.Humans.Application.Services;
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Roles.Errors;
+using OpenKoqis.Shared.Application.Security;
 using OpenKoqis.Shared.Kernel.Access;
-using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Application.Features.Roles.Commands;
 
@@ -22,9 +22,9 @@ public class CreateRoleCommandRequest : ICommand<ErrorOr<CreateRoleCommandRespon
     public required IReadOnlyList<string> Accesses { get; init; }
 
     /// <summary>
-    /// Id of the user creating the role.
+    /// The user creating the role.
     /// </summary>
-    public required UserId CreatedBy { get; init; }
+    public required Caller Actor { get; init; }
 }
 
 public record CreateRoleCommandResponse
@@ -33,9 +33,11 @@ public record CreateRoleCommandResponse
 }
 
 /// <summary>
-/// Creates a role. Its accesses are pushed through <see cref="IAccessProjection"/> before it is saved; when the
-/// projection fails, nothing is saved and <see cref="RoleFeatureErrors.AccessProjectionFailed"/> is returned. When the
-/// save fails, for example with <see cref="RoleErrors.NameAlreadyExists"/>, the projection is removed again.
+/// Creates a role. The actor may only define accesses their own access covers; every uncovered one is returned as
+/// <see cref="CallerErrors.AccessNotCovered(Access)"/> before anything is projected or saved. Its accesses are pushed
+/// through <see cref="IAccessProjection"/> before it is saved; when the projection fails, nothing is saved and
+/// <see cref="RoleFeatureErrors.AccessProjectionFailed"/> is returned. When the save fails, for example with
+/// <see cref="RoleErrors.NameAlreadyExists"/>, the projection is removed again.
 /// </summary>
 public class CreateRoleCommandHandler(
     IHumansUnitOfWork unitOfWork,
@@ -55,11 +57,16 @@ public class CreateRoleCommandHandler(
         if (inputErrors.Count is not 0)
             return inputErrors;
 
+        var uncovered = UncoveredBy(request.Actor, parsedAccesses.Select(a => a.Value));
+
+        if (uncovered.Count is not 0)
+            return uncovered;
+
         var created = Role.Create(new Role.CreationAttributes
         {
             Name = request.Name,
             Accesses = parsedAccesses.Select(a => a.Value),
-            CreatedBy = request.CreatedBy,
+            CreatedBy = request.Actor.UserId,
         });
 
         if (created.IsError)
@@ -91,6 +98,9 @@ public class CreateRoleCommandHandler(
                 await RemoveProjectionAsync(role.Id);
         }
     }
+
+    private static List<Error> UncoveredBy(Caller actor, IEnumerable<Access> accesses)
+        => [.. accesses.Where(a => !actor.Covers(a)).Select(CallerErrors.AccessNotCovered)];
 
     private async Task<bool> TryProjectRoleAsync(Role role, CancellationToken cancellationToken)
     {

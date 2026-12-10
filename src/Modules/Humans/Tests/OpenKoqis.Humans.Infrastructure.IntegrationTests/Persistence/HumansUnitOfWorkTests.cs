@@ -8,7 +8,6 @@ using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Roles.Errors;
 using OpenKoqis.Humans.Domain.Users;
 using OpenKoqis.Humans.Domain.Users.Errors;
-using OpenKoqis.Humans.Infrastructure.IntegrationTests.Fixtures;
 using static OpenKoqis.Humans.Infrastructure.IntegrationTests.Fixtures.TestData;
 
 namespace OpenKoqis.Humans.Infrastructure.IntegrationTests.Persistence;

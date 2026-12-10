@@ -12,6 +12,7 @@ using OpenKoqis.Humans.Application.Persistence;
 using OpenKoqis.Humans.Application.Services;
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users;
+using OpenKoqis.Shared.Application.Security;
 using OpenKoqis.Shared.Kernel.Ids;
 using static OpenKoqis.Humans.Application.UnitTests.Fixtures;
 
@@ -61,6 +62,7 @@ public class UpdateUserAccessCommandTests
             Id = id,
             RoleId = roleId,
             DedicatedAccess = dedicatedAccess.Length > 0 ? dedicatedAccess : ["users:write"],
+            Actor = CallerWith(),
         };
 
     /// <summary>
@@ -141,7 +143,7 @@ public class UpdateUserAccessCommandTests
     public async Task Handle_EmptyAccessList_ReturnsAtLeastOneAccessErrorAndCallsNoPort()
     {
         // Arrange
-        var request = new UpdateUserAccessCommandRequest { Id = UserId.New(), DedicatedAccess = [] };
+        var request = new UpdateUserAccessCommandRequest { Id = UserId.New(), DedicatedAccess = [], Actor = CallerWith() };
 
         // Act
         var result = await CreateHandler().Handle(request, CancellationToken.None);
@@ -396,5 +398,155 @@ public class UpdateUserAccessCommandTests
         // Assert
         result.IsError.Should().BeFalse();
         result.Value.User.RoleName.Should().BeNull();
+    }
+
+    private static UpdateUserAccessCommandRequest RequestWithActor(
+        UserId id, Caller actor, string[] dedicatedAccess, RoleId? roleId = null)
+        => new() { Id = id, RoleId = roleId, DedicatedAccess = dedicatedAccess, Actor = actor };
+
+    /// <summary>
+    /// A dedicated access the actor's own access does not cover fails with a single <c>Caller.AccessNotCovered</c>
+    /// forbidden error, and no port is called.
+    /// </summary>
+    [Test]
+    public async Task Handle_DedicatedAccessNotCoveredByActor_ReturnsAccessNotCoveredAndCallsNoPort()
+    {
+        // Arrange
+        var request = RequestWithActor(UserId.New(), CallerWith("bins:read"), ["bins:write"]);
+
+        // Act
+        var result = await CreateHandler().Handle(request, CancellationToken.None);
+
+        // Assert
+        result.IsError.Should().BeTrue();
+        result.Errors.Should().ContainSingle();
+        result.Errors.Single().Code.Should().Be("Caller.AccessNotCovered");
+        result.Errors.Single().Type.Should().Be(ErrorType.Forbidden);
+        AssertNoPortCalled();
+    }
+
+    /// <summary>
+    /// Every dedicated access the actor does not cover is reported as its own error, and no port is called.
+    /// </summary>
+    [Test]
+    public async Task Handle_SeveralDedicatedAccessesNotCoveredByActor_ReturnsOneErrorEachAndCallsNoPort()
+    {
+        // Arrange
+        var request = RequestWithActor(
+            UserId.New(), CallerWith("bins:read"), ["bins:write", "users:read", "bins:read"]);
+
+        // Act
+        var result = await CreateHandler().Handle(request, CancellationToken.None);
+
+        // Assert
+        result.IsError.Should().BeTrue();
+        result.Errors.Select(e => e.Code).Should().Equal("Caller.AccessNotCovered", "Caller.AccessNotCovered");
+        AssertNoPortCalled();
+    }
+
+    /// <summary>
+    /// A role with an access the actor's own access does not cover fails with <c>Caller.AccessNotCovered</c>; the
+    /// user is not changed, saved or projected.
+    /// </summary>
+    [Test]
+    public async Task Handle_RoleAccessNotCoveredByActor_ReturnsAccessNotCoveredAndChangesNothing()
+    {
+        // Arrange
+        var user = RegularUser(dedicatedAccess: "bins:read");
+        var role = RoleWith("users:write");
+        SetupUser(user);
+        SetupRole(role);
+        var request = RequestWithActor(user.Id, CallerWith("bins:read"), ["bins:read"], role.Id);
+
+        // Act
+        var result = await CreateHandler().Handle(request, CancellationToken.None);
+
+        // Assert
+        result.IsError.Should().BeTrue();
+        result.Errors.Select(e => e.Code).Should().Equal("Caller.AccessNotCovered");
+        user.RoleId.Should().BeNull();
+        _unitOfWork.ReceivedCalls().Should().BeEmpty();
+        _accessProjection.ReceivedCalls().Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A dedicated access covered through a wildcard of the actor's own access is accepted.
+    /// </summary>
+    [Test]
+    public async Task Handle_DedicatedAccessCoveredByActorWildcard_Succeeds()
+    {
+        // Arrange
+        var user = RegularUser(dedicatedAccess: "users:write");
+        SetupUser(user);
+        SetupSaveSucceeds();
+        SetupProjectionSucceeds();
+        var request = RequestWithActor(user.Id, CallerWith("bins:*"), ["bins:read"]);
+
+        // Act
+        var result = await CreateHandler().Handle(request, CancellationToken.None);
+
+        // Assert
+        result.IsError.Should().BeFalse();
+        user.DedicatedAccess.Should().BeEquivalentTo(AccessesOf("bins:read"));
+    }
+
+    /// <summary>
+    /// The root actor needs no access of their own to hand out any access.
+    /// </summary>
+    [Test]
+    public async Task Handle_RootActorWithoutAccess_Succeeds()
+    {
+        // Arrange
+        var user = RegularUser(dedicatedAccess: "bins:read");
+        SetupUser(user);
+        SetupSaveSucceeds();
+        SetupProjectionSucceeds();
+        var request = RequestWithActor(user.Id, RootCaller(), ["users:write"]);
+
+        // Act
+        var result = await CreateHandler().Handle(request, CancellationToken.None);
+
+        // Assert
+        result.IsError.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// Input errors are returned alone when an access is also not covered by the actor, and no port is called.
+    /// </summary>
+    [Test]
+    public async Task Handle_InvalidInputAndAccessNotCovered_ReturnsOnlyInputErrors()
+    {
+        // Arrange
+        var request = RequestWithActor(UserId.New(), CallerWith("bins:read"), ["bogus", "bins:write"]);
+
+        // Act
+        var result = await CreateHandler().Handle(request, CancellationToken.None);
+
+        // Assert
+        result.IsError.Should().BeTrue();
+        result.Errors.Select(e => e.Code).Should().Equal("Access.InvalidAccessString");
+        AssertNoPortCalled();
+    }
+
+    /// <summary>
+    /// An actor cannot change their own access: <c>User.CannotChangeOwnAccess</c> forbidden error is returned and no
+    /// port is called.
+    /// </summary>
+    [Test]
+    public async Task Handle_ActorTargetsSelf_ReturnsCannotChangeOwnAccessAndCallsNoPort()
+    {
+        // Arrange
+        var actor = CallerWith("bins:read");
+        var request = RequestWithActor(actor.UserId, actor, ["bins:read"]);
+
+        // Act
+        var result = await CreateHandler().Handle(request, CancellationToken.None);
+
+        // Assert
+        result.IsError.Should().BeTrue();
+        result.Errors.Should().ContainSingle();
+        result.Errors.Single().Code.Should().Be("User.CannotChangeOwnAccess");
+        result.Errors.Single().Type.Should().Be(ErrorType.Forbidden);
+        AssertNoPortCalled();
     }
 }
