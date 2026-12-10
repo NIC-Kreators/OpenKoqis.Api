@@ -10,11 +10,9 @@ namespace OpenKoqis.Humans.Infrastructure.Persistence;
 /// </summary>
 internal sealed class HumansCallerResolver(HumansDbContext dbContext) : ICallerResolver
 {
-    private readonly HumansDbContext _dbContext = dbContext;
-
     public async Task<Caller?> Resolve(string identityId, CancellationToken ct = default)
     {
-        var user = await _dbContext.Users
+        var user = await dbContext.Users
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.IdentityId == identityId && u.DeletedAt == null, ct);
 
@@ -25,7 +23,7 @@ internal sealed class HumansCallerResolver(HumansDbContext dbContext) : ICallerR
             return new Caller(user.Id, IsRoot: true, new HashSet<Access>());
 
         var role = user.RoleId is { } roleId
-            ? await _dbContext.Roles.AsNoTracking().FirstOrDefaultAsync(r => r.Id == roleId, ct)
+            ? await dbContext.Roles.AsNoTracking().FirstOrDefaultAsync(r => r.Id == roleId, ct)
             : null;
 
         var access = role is null

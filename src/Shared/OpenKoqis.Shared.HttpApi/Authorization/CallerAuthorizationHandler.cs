@@ -31,7 +31,7 @@ public sealed class CallerAuthorizationHandler(IHttpContextAccessor httpContextA
             return;
         }
 
-        var caller = await ResolveCaller(httpContext, subject);
+        var caller = await ResolveCallerAsync(httpContext, subject);
         if (caller is null)
         {
             return;
@@ -51,7 +51,7 @@ public sealed class CallerAuthorizationHandler(IHttpContextAccessor httpContextA
         }
     }
 
-    private static async Task<Caller?> ResolveCaller(HttpContext httpContext, string subject)
+    private static async Task<Caller?> ResolveCallerAsync(HttpContext httpContext, string subject)
     {
         var feature = httpContext.Features.Get<ICallerFeature>();
         if (feature is not null)
