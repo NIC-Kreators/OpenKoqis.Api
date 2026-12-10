@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Access.InvalidAccessString" xml:space="preserve">
+    <value>Неверный формат строки доступа. Пример: example-resource:read,write. Получено: «{Received}».</value>
+  </data>
+  <data name="Access.InvalidPermission" xml:space="preserve">
+    <value>Неверный формат имени разрешения. Пример: example-permission. Получено: «{Received}».</value>
+  </data>
+  <data name="Access.InvalidResource" xml:space="preserve">
+    <value>Неверный формат имени ресурса. Пример: example-resource. Получено: «{Received}».</value>
+  </data>
+  <data name="Access.NoPermissions" xml:space="preserve">
+    <value>Доступ должен содержать хотя бы одно разрешение.</value>
+  </data>
+  <data name="Caller.AccessNotCovered" xml:space="preserve">
+    <value>Невозможно выдать доступ «{Access}»: ваш собственный доступ его не покрывает.</value>
+  </data>
+  <data name="PaginatedRequest.PageSizeOutOfRange" xml:space="preserve">
+    <value>Размер страницы должен быть от 1 до {MaxPageSize}.</value>
+  </data>
+  <data name="PaginatedRequest.PageZero" xml:space="preserve">
+    <value>Номер страницы должен быть не меньше 1.</value>
+  </data>
+</root>

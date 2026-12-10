@@ -1,7 +1,12 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OpenKoqis.Shared.HttpApi.Authorization;
+using OpenKoqis.Shared.HttpApi.Localization;
+using OpenKoqis.Shared.HttpApi.Resources;
 
 namespace OpenKoqis.Shared.HttpApi;
 
@@ -11,8 +16,8 @@ namespace OpenKoqis.Shared.HttpApi;
 public static class SharedHttpApiExtensions
 {
     /// <summary>
-    /// Registers the HTTP context accessor, problem details, strict JSON nullability, authorization, and the caller
-    /// authorization handler.
+    /// Registers the HTTP context accessor, problem details, strict JSON nullability, authorization, the caller
+    /// authorization handler, request localization, and the shared error catalog.
     /// </summary>
     public static IServiceCollection AddSharedHttpApiSettings(this IServiceCollection services)
     {
@@ -23,6 +28,18 @@ public static class SharedHttpApiExtensions
         services.ConfigureHttpJsonOptions(options => options.SerializerOptions.RespectNullableAnnotations = true);
         services.AddAuthorization();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IAuthorizationHandler, CallerAuthorizationHandler>());
+
+        services.Configure<RequestLocalizationOptions>(options =>
+        {
+            var supported = SupportedCultures.All.Select(CultureInfo.GetCultureInfo).ToList();
+            options.DefaultRequestCulture = new RequestCulture(SupportedCultures.Default);
+            options.SupportedCultures = supported;
+            options.SupportedUICultures = supported;
+            options.RequestCultureProviders = [new AcceptLanguageHeaderRequestCultureProvider()];
+            options.ApplyCurrentCultureToResponseHeaders = true;
+        });
+
+        services.AddErrorLocalization<SharedErrors>();
 
         return services;
     }

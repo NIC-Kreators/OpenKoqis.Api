@@ -325,7 +325,7 @@ public class UpdateUserAccessCommandTests
         error.Code.Should().Be("User.AccessProjectionFailed");
         error.Type.Should().Be(ErrorType.Failure);
         error.Metadata.Should().ContainKey(UserFeatureErrors.UserIdMetadataKey);
-        error.Metadata![UserFeatureErrors.UserIdMetadataKey].Should().Be(user.Id);
+        error.Metadata![UserFeatureErrors.UserIdMetadataKey].Should().Be(user.Id.ToString());
     }
 
     /// <summary>
@@ -353,7 +353,7 @@ public class UpdateUserAccessCommandTests
         error.Code.Should().Be("User.AccessProjectionFailed");
         error.Type.Should().Be(ErrorType.Failure);
         error.Metadata.Should().ContainKey(UserFeatureErrors.UserIdMetadataKey);
-        error.Metadata![UserFeatureErrors.UserIdMetadataKey].Should().Be(user.Id);
+        error.Metadata![UserFeatureErrors.UserIdMetadataKey].Should().Be(user.Id.ToString());
     }
 
     /// <summary>

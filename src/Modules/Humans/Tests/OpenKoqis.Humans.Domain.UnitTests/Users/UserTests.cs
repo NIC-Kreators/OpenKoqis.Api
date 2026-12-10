@@ -610,7 +610,8 @@ public class UserTests
 
         // Assert
         error.Should().Be(UserErrors.RoleMismatch(null, role.Id.ToString()));
-        error.Description.Should().Be($"Role assigned to the user - doesn't match the requested role {role.Id}");
+        error.Metadata![UserErrors.UserRoleMetadataKey].Should().Be("-");
+        error.Metadata[UserErrors.RequestedRoleMetadataKey].Should().Be(role.Id.ToString());
     }
 
     /// <summary>
@@ -629,7 +630,8 @@ public class UserTests
 
         // Assert
         error.Should().Be(UserErrors.RoleMismatch(roleId.ToString(), null));
-        error.Description.Should().Be($"Role assigned to the user {roleId} doesn't match the requested role -");
+        error.Metadata![UserErrors.UserRoleMetadataKey].Should().Be(roleId.ToString());
+        error.Metadata[UserErrors.RequestedRoleMetadataKey].Should().Be("-");
     }
 
     /// <summary>

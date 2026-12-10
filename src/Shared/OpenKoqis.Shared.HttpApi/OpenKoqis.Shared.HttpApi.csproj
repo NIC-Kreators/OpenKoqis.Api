@@ -24,4 +24,8 @@
         <ProjectReference Include="..\OpenKoqis.Shared.Application\OpenKoqis.Shared.Application.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <InternalsVisibleTo Include="OpenKoqis.Shared.HttpApi.UnitTests" />
+    </ItemGroup>
+
 </Project>

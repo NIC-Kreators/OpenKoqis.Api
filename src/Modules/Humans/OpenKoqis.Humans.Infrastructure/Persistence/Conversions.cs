@@ -35,7 +35,7 @@ internal static class StoredValues
         if (parsed.IsError)
         {
             throw new InvalidOperationException(
-                $"The value '{raw}' stored in column '{column}' is invalid: {string.Join("; ", parsed.Errors.Select(e => e.Description))}");
+                $"The value '{raw}' stored in column '{column}' is invalid: {string.Join("; ", parsed.Errors.Select(e => e.Code))}");
         }
 
         return parsed.Value;

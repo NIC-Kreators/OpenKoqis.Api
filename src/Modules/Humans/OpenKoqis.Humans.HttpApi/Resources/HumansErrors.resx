@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Auth.MissingSubject" xml:space="preserve">
+    <value>The access token has no subject claim.</value>
+  </data>
+  <data name="HumanName.AllSymbolsShouldBeALetter" xml:space="preserve">
+    <value>Full name may contain only letters, with each word between 1 and 16 characters long.</value>
+  </data>
+  <data name="HumanName.WrongAmountOfWords" xml:space="preserve">
+    <value>Full name must contain between 1 and 3 words. Found: {Found}.</value>
+  </data>
+  <data name="Identity.AlreadyExists" xml:space="preserve">
+    <value>An identity with login '{Login}' already exists in the identity provider.</value>
+  </data>
+  <data name="Identity.Disabled" xml:space="preserve">
+    <value>The identity with login '{Login}' is disabled in the identity provider.</value>
+  </data>
+  <data name="Identity.EmptyPassword" xml:space="preserve">
+    <value>Password cannot be empty.</value>
+  </data>
+  <data name="Identity.InvalidCredentials" xml:space="preserve">
+    <value>The login or password is incorrect.</value>
+  </data>
+  <data name="Identity.InvalidRefreshToken" xml:space="preserve">
+    <value>The refresh token is expired, revoked or unknown.</value>
+  </data>
+  <data name="Identity.LoginRejected" xml:space="preserve">
+    <value>The identity provider rejected the login '{Login}': {Reason}</value>
+  </data>
+  <data name="Identity.NotFound" xml:space="preserve">
+    <value>No identity with login '{Login}' exists in the identity provider.</value>
+  </data>
+  <data name="Identity.NotFoundById" xml:space="preserve">
+    <value>No identity with id '{IdentityId}' exists in the identity provider.</value>
+  </data>
+  <data name="Identity.PasswordRejected" xml:space="preserve">
+    <value>The identity provider rejected the password: {Reason}</value>
+  </data>
+  <data name="Login.Empty" xml:space="preserve">
+    <value>Login cannot be empty.</value>
+  </data>
+  <data name="Login.InvalidEmail" xml:space="preserve">
+    <value>Email should be a valid address in the form 'name@domain.tld'.</value>
+  </data>
+  <data name="Login.InvalidPhoneNumber" xml:space="preserve">
+    <value>Phone number should be in international format: '+' followed by 8-15 digits, including the country code.</value>
+  </data>
+  <data name="Login.InvalidUsername" xml:space="preserve">
+    <value>Username should be between 3 and 64 symbols of latin letters, digits, '.', '_' and '-', start with a letter and end with a letter or digit.</value>
+  </data>
+  <data name="Role.AccessProjectionFailed" xml:space="preserve">
+    <value>The change of role '{RoleId}' was not applied to the identity provider and nothing was saved. Repeat the request.</value>
+  </data>
+  <data name="Role.AtLeastOneAccessShouldBeDefined" xml:space="preserve">
+    <value>You cannot create a role without any access.</value>
+  </data>
+  <data name="Role.CouldntDetermineCreator" xml:space="preserve">
+    <value>Creator cannot be empty.</value>
+  </data>
+  <data name="Role.HasAssignedUsers" xml:space="preserve">
+    <value>Role '{RoleId}' is assigned to {UsersCount} user(s). Deleting it unassigns them; force the deletion to proceed.</value>
+  </data>
+  <data name="Role.InvalidName" xml:space="preserve">
+    <value>Role name must contain only letters and be at most 16 characters long.</value>
+  </data>
+  <data name="Role.NameAlreadyExists" xml:space="preserve">
+    <value>A role named '{Name}' already exists.</value>
+  </data>
+  <data name="Role.NotFound" xml:space="preserve">
+    <value>No role with id '{RoleId}' exists.</value>
+  </data>
+  <data name="RootSetup.InvalidToken" xml:space="preserve">
+    <value>The root setup token is missing or incorrect.</value>
+  </data>
+  <data name="User.AccessProjectionFailed" xml:space="preserve">
+    <value>User '{UserId}' was saved, but its access was not applied to the identity provider. Repeat the access update to apply it.</value>
+  </data>
+  <data name="User.AlreadyDeleted" xml:space="preserve">
+    <value>The user is already deleted.</value>
+  </data>
+  <data name="User.AtLeastOneAccessShouldBeDefined" xml:space="preserve">
+    <value>You cannot create a user without any dedicated access.</value>
+  </data>
+  <data name="User.CannotChangeOwnAccess" xml:space="preserve">
+    <value>You cannot change your own access.</value>
+  </data>
+  <data name="User.EmptyRoleId" xml:space="preserve">
+    <value>A role must be specified.</value>
+  </data>
+  <data name="User.IdentityAlreadyLinked" xml:space="preserve">
+    <value>Identity '{IdentityId}' is already linked to another user.</value>
+  </data>
+  <data name="User.InvalidIdentityId" xml:space="preserve">
+    <value>Identity id must be between 1 and 2048 characters long.</value>
+  </data>
+  <data name="User.NotDeleted" xml:space="preserve">
+    <value>The user is not deleted.</value>
+  </data>
+  <data name="User.NotFound" xml:space="preserve">
+    <value>No user with id '{UserId}' exists.</value>
+  </data>
+  <data name="User.NotFoundByIdentity" xml:space="preserve">
+    <value>No active user is linked to identity '{IdentityId}'.</value>
+  </data>
+  <data name="User.PasswordNotAllowedForExistingIdentity" xml:space="preserve">
+    <value>A password can only be set when a new identity is created; this login already has one.</value>
+  </data>
+  <data name="User.RoleMismatch" xml:space="preserve">
+    <value>Role assigned to the user ({UserRole}) does not match the requested role ({RequestedRole}).</value>
+  </data>
+  <data name="User.RootAccessIsImmutable" xml:space="preserve">
+    <value>The root user bypasses access checks; its role and dedicated access cannot be changed.</value>
+  </data>
+  <data name="User.RootAlreadyExists" xml:space="preserve">
+    <value>A root user already exists; there can be only one.</value>
+  </data>
+  <data name="User.RootCannotBeDeleted" xml:space="preserve">
+    <value>The root user cannot be deleted.</value>
+  </data>
+  <data name="User.RootCreationInProgress" xml:space="preserve">
+    <value>Root administrator creation is already in progress. Try again shortly.</value>
+  </data>
+</root>

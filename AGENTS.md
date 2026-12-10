@@ -98,7 +98,10 @@ generated and logged at startup while no root exists.
 New modules copy this shape:
 
 - `{Module}.HttpApi` exposes `Add{Module}(IServiceCollection, IConfiguration)` and `Map{Module}(IEndpointRouteBuilder)`
-  (see `HumansModule`). `Add{Module}` registers the module's infrastructure, its `IResourceCatalog`, and its options.
+  (see `HumansModule`). `Add{Module}` registers the module's infrastructure, its `IResourceCatalog`, its error
+  localization catalog (`AddErrorLocalization<TResource>`), and its options. Error factories in any layer carry only
+  `Code` and `Metadata` (no inline descriptions) and must have matching `en` (neutral), `ru`, and `kk` entries in the
+  module's `.resx` catalog (enforced by the catalog completeness test).
 - `Map{Module}` calls `MapApiV1()` (the `/api/v1` group) and then one `Map{Feature}Endpoints` extension per
   feature file under `Endpoints/`. Endpoints are `internal static` methods that send a Mediator request and unwrap the
   `ErrorOr` result with `.ToProblem()` (`Shared.HttpApi.Results`), which produces RFC 9457 problem details with a

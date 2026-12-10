@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Access.InvalidAccessString" xml:space="preserve">
+    <value>Access string has an invalid format. Example: example-resource:read,write. Received: '{Received}'.</value>
+  </data>
+  <data name="Access.InvalidPermission" xml:space="preserve">
+    <value>Permission name has an invalid format. Example: example-permission. Received: '{Received}'.</value>
+  </data>
+  <data name="Access.InvalidResource" xml:space="preserve">
+    <value>Resource name has an invalid format. Example: example-resource. Received: '{Received}'.</value>
+  </data>
+  <data name="Access.NoPermissions" xml:space="preserve">
+    <value>Access must contain at least one permission.</value>
+  </data>
+  <data name="Caller.AccessNotCovered" xml:space="preserve">
+    <value>You cannot grant '{Access}': your own access does not cover it.</value>
+  </data>
+  <data name="PaginatedRequest.PageSizeOutOfRange" xml:space="preserve">
+    <value>Page size must be between 1 and {MaxPageSize}.</value>
+  </data>
+  <data name="PaginatedRequest.PageZero" xml:space="preserve">
+    <value>Page number must be at least 1.</value>
+  </data>
+</root>

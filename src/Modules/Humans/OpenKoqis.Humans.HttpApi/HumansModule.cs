@@ -4,9 +4,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OpenKoqis.Humans.Application.Authorization;
 using OpenKoqis.Humans.HttpApi.Endpoints;
+using OpenKoqis.Humans.HttpApi.Resources;
 using OpenKoqis.Humans.HttpApi.RootSetup;
 using OpenKoqis.Humans.Infrastructure;
 using OpenKoqis.Humans.Infrastructure.Authentication;
+using OpenKoqis.Shared.HttpApi.Localization;
 using OpenKoqis.Shared.HttpApi.Routing;
 using OpenKoqis.Shared.Kernel.Access;
 
@@ -27,6 +29,7 @@ public static class HumansModule
 
         services.AddHumansInfrastructure(configuration);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IResourceCatalog, HumansResourceCatalog>());
+        services.AddErrorLocalization<HumansErrors>();
 
         services.AddHumansAuthentication();
 

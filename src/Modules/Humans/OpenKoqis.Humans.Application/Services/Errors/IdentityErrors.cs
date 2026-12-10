@@ -8,13 +8,17 @@ namespace OpenKoqis.Humans.Application.Services.Errors;
 /// </summary>
 public static class IdentityErrors
 {
+    public const string LoginMetadataKey = "Login";
+    public const string IdentityIdMetadataKey = "IdentityId";
+    public const string ReasonMetadataKey = "Reason";
+
     public static Error NotFound(Login login) => Error.NotFound(
         code: "Identity.NotFound",
-        description: $"No identity with login '{login.Value}' exists in the identity provider.");
+        metadata: new Dictionary<string, object> { [LoginMetadataKey] = login.Value });
 
     public static Error NotFoundById(string identityId) => Error.NotFound(
         code: "Identity.NotFoundById",
-        description: $"No identity with id '{identityId}' exists in the identity provider.");
+        metadata: new Dictionary<string, object> { [IdentityIdMetadataKey] = identityId });
 
     /// <summary>
     /// The identity with <paramref name="login"/> exists but is disabled, and OpenKoqis may not manage identities
@@ -22,35 +26,33 @@ public static class IdentityErrors
     /// </summary>
     public static Error Disabled(Login login) => Error.Conflict(
         code: "Identity.Disabled",
-        description: $"The identity with login '{login.Value}' is disabled in the identity provider.");
+        metadata: new Dictionary<string, object> { [LoginMetadataKey] = login.Value });
 
     public static Error AlreadyExists(Login login) => Error.Conflict(
         code: "Identity.AlreadyExists",
-        description: $"An identity with login '{login.Value}' already exists in the identity provider.");
+        metadata: new Dictionary<string, object> { [LoginMetadataKey] = login.Value });
 
-    public static Error InvalidCredentials => Error.Unauthorized(
-        code: "Identity.InvalidCredentials",
-        description: "The login or password is incorrect.");
+    public static Error InvalidCredentials => Error.Unauthorized(code: "Identity.InvalidCredentials");
 
-    public static Error InvalidRefreshToken => Error.Unauthorized(
-        code: "Identity.InvalidRefreshToken",
-        description: "The refresh token is expired, revoked or unknown.");
+    public static Error InvalidRefreshToken => Error.Unauthorized(code: "Identity.InvalidRefreshToken");
 
-    public static Error EmptyPassword => Error.Validation(
-        code: "Identity.EmptyPassword",
-        description: "Password cannot be empty.");
+    public static Error EmptyPassword => Error.Validation(code: "Identity.EmptyPassword");
 
     /// <summary>
     /// The identity provider rejected <paramref name="login"/> under its own rules for usernames or emails.
     /// </summary>
     public static Error LoginRejected(Login login, string reason) => Error.Validation(
         code: "Identity.LoginRejected",
-        description: $"The identity provider rejected the login '{login.Value}': {reason}");
+        metadata: new Dictionary<string, object>
+        {
+            [LoginMetadataKey] = login.Value,
+            [ReasonMetadataKey] = reason,
+        });
 
     /// <summary>
     /// The identity provider rejected the password under its password policy.
     /// </summary>
     public static Error PasswordRejected(string reason) => Error.Validation(
         code: "Identity.PasswordRejected",
-        description: $"The identity provider rejected the password: {reason}");
+        metadata: new Dictionary<string, object> { [ReasonMetadataKey] = reason });
 }
