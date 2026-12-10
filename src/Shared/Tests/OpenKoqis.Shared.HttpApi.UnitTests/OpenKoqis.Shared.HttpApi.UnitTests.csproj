@@ -14,7 +14,7 @@
     <ItemGroup>
         <PackageReference Include="AwesomeAssertions" Version="9.6.0" />
         <PackageReference Include="NSubstitute" Version="6.2.0" />
-        <PackageReference Include="TUnit" Version="1.83.8" />
+        <PackageReference Include="TUnit" Version="1.91.0" />
     </ItemGroup>
 
     <ItemGroup>

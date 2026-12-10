@@ -16,8 +16,8 @@
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="11.0.0" />
-        <PackageReference Include="TUnit" Version="1.80.0" />
+        <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
+        <PackageReference Include="TUnit" Version="1.91.0" />
     </ItemGroup>
 
     <ItemGroup>
