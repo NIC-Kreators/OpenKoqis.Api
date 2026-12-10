@@ -229,7 +229,7 @@ public class CreateRoleCommandTests
         error.Type.Should().Be(ErrorType.Failure);
         error.Metadata.Should().ContainKey(RoleFeatureErrors.RoleIdMetadataKey);
         projected.Should().NotBeNull();
-        error.Metadata![RoleFeatureErrors.RoleIdMetadataKey].Should().Be(projected!.Id);
+        error.Metadata![RoleFeatureErrors.RoleIdMetadataKey].Should().Be(projected!.Id.ToString());
         _roleRepository.DidNotReceive().Add(Arg.Any<Role>());
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
@@ -258,7 +258,7 @@ public class CreateRoleCommandTests
         error.Type.Should().Be(ErrorType.Failure);
         error.Metadata.Should().ContainKey(RoleFeatureErrors.RoleIdMetadataKey);
         projected.Should().NotBeNull();
-        error.Metadata![RoleFeatureErrors.RoleIdMetadataKey].Should().Be(projected!.Id);
+        error.Metadata![RoleFeatureErrors.RoleIdMetadataKey].Should().Be(projected!.Id.ToString());
         _roleRepository.DidNotReceive().Add(Arg.Any<Role>());
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }

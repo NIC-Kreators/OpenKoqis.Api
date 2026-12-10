@@ -135,4 +135,27 @@ public sealed class AuthEndpointsTests : HumansApiTest
 
         await response.AssertStatusAsync(HttpStatusCode.Forbidden);
     }
+
+    [Test]
+    public async Task CreateRoot_WithWrongSetupTokenAndKazakhAcceptLanguage_ReturnsLocalizedProblem()
+    {
+        await using var host = await StartHostAsync();
+        using var client = host.CreateClient();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("kk");
+
+        using var response = await client.PostAsJsonAsync($"{Api}/auth/root", new
+        {
+            setupToken = "wrong-token",
+            login = Names.UniqueLogin(),
+            fullName = "Root Admin",
+            password = Names.Password,
+        });
+
+        await response.AssertStatusAsync(HttpStatusCode.Forbidden);
+        await Assert.That(response.Content.Headers.ContentLanguage).Contains("kk");
+        var problem = await ReadAsync(response);
+        await Assert.That(problem["code"]!.GetValue<string>()).IsEqualTo("RootSetup.InvalidToken");
+        await Assert.That(problem["detail"]!.GetValue<string>())
+            .IsEqualTo("Бастапқы баптау токені жоқ немесе дұрыс емес.");
+    }
 }

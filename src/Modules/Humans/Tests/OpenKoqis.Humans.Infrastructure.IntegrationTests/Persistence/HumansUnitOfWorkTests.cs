@@ -107,7 +107,7 @@ public class HumansUnitOfWorkTests : HumansIntegrationTest
         // Assert
         result.IsError.Should().BeTrue();
         result.FirstError.Code.Should().Be(UserErrors.IdentityAlreadyLinked(identityId).Code);
-        result.FirstError.Description.Should().Contain(identityId);
+        result.FirstError.Metadata![UserErrors.IdentityIdMetadataKey].Should().Be(identityId);
     }
 
     /// <summary>
@@ -130,7 +130,7 @@ public class HumansUnitOfWorkTests : HumansIntegrationTest
         // Assert
         result.IsError.Should().BeTrue();
         result.FirstError.Code.Should().Be(UserErrors.IdentityAlreadyLinked(identityId).Code);
-        result.FirstError.Description.Should().Contain(identityId);
+        result.FirstError.Metadata![UserErrors.IdentityIdMetadataKey].Should().Be(identityId);
     }
 
     /// <summary>
@@ -150,7 +150,7 @@ public class HumansUnitOfWorkTests : HumansIntegrationTest
         // Assert
         result.IsError.Should().BeTrue();
         result.FirstError.Code.Should().Be(RoleErrors.NameAlreadyExists("operators").Code);
-        result.FirstError.Description.Should().Contain("operators");
+        result.FirstError.Metadata![RoleErrors.NameMetadataKey].Should().Be("operators");
     }
 
     /// <summary>
@@ -176,7 +176,7 @@ public class HumansUnitOfWorkTests : HumansIntegrationTest
         // Assert
         result.IsError.Should().BeTrue();
         result.FirstError.Code.Should().Be(RoleErrors.NameAlreadyExists("MANAGERS").Code);
-        result.FirstError.Description.Should().Contain("MANAGERS");
+        result.FirstError.Metadata![RoleErrors.NameMetadataKey].Should().Be("MANAGERS");
     }
 
     /// <summary>

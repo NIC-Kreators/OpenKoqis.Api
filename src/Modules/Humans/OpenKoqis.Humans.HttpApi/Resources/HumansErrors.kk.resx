@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Auth.MissingSubject" xml:space="preserve">
+    <value>Қолжетімділік токенінде субъект идентификаторы жоқ.</value>
+  </data>
+  <data name="HumanName.AllSymbolsShouldBeALetter" xml:space="preserve">
+    <value>Аты-жөні тек әріптерден тұруы тиіс, әр сөздің ұзындығы 1-ден 16 таңбаға дейін болуы керек.</value>
+  </data>
+  <data name="HumanName.WrongAmountOfWords" xml:space="preserve">
+    <value>Аты-жөні 1-ден 3-ке дейін сөзден тұруы тиіс. Табылған саны: {Found}.</value>
+  </data>
+  <data name="Identity.AlreadyExists" xml:space="preserve">
+    <value>«{Login}» логині бар тіркелгі сәйкестендіру провайдерінде бұрыннан бар.</value>
+  </data>
+  <data name="Identity.Disabled" xml:space="preserve">
+    <value>«{Login}» логині бар тіркелгі сәйкестендіру провайдерінде өшірілген.</value>
+  </data>
+  <data name="Identity.EmptyPassword" xml:space="preserve">
+    <value>Құпиясөз бос болмауы тиіс.</value>
+  </data>
+  <data name="Identity.InvalidCredentials" xml:space="preserve">
+    <value>Логин немесе құпиясөз дұрыс емес.</value>
+  </data>
+  <data name="Identity.InvalidRefreshToken" xml:space="preserve">
+    <value>Жаңарту токенінің мерзімі өткен, кері қайтарылған немесе белгісіз.</value>
+  </data>
+  <data name="Identity.LoginRejected" xml:space="preserve">
+    <value>Сәйкестендіру провайдері «{Login}» логинін қабылдамады: {Reason}</value>
+  </data>
+  <data name="Identity.NotFound" xml:space="preserve">
+    <value>«{Login}» логині бар тіркелгі сәйкестендіру провайдерінде табылмады.</value>
+  </data>
+  <data name="Identity.NotFoundById" xml:space="preserve">
+    <value>«{IdentityId}» идентификаторы бар тіркелгі сәйкестендіру провайдерінде табылмады.</value>
+  </data>
+  <data name="Identity.PasswordRejected" xml:space="preserve">
+    <value>Сәйкестендіру провайдері құпиясөзді қабылдамады: {Reason}</value>
+  </data>
+  <data name="Login.Empty" xml:space="preserve">
+    <value>Логин бос болмауы тиіс.</value>
+  </data>
+  <data name="Login.InvalidEmail" xml:space="preserve">
+    <value>Электрондық пошта «name@domain.tld» пішіміндегі жарамды мекенжай болуы тиіс.</value>
+  </data>
+  <data name="Login.InvalidPhoneNumber" xml:space="preserve">
+    <value>Телефон нөмірі халықаралық пішімде болуы тиіс: «+» белгісі және ел кодын қоса алғанда 8-ден 15-ке дейін цифр.</value>
+  </data>
+  <data name="Login.InvalidUsername" xml:space="preserve">
+    <value>Пайдаланушы аты 3-тен 64-ке дейін таңбадан (латын әріптері, цифрлар, «.», «_» және «-») тұруы, әріптен басталып, әріппен немесе цифрмен аяқталуы тиіс.</value>
+  </data>
+  <data name="Role.AccessProjectionFailed" xml:space="preserve">
+    <value>«{RoleId}» рөлінің өзгерісін сәйкестендіру провайдерінде қолдану мүмкін болмады, өзгерістер сақталмады. Сұрауды қайталаңыз.</value>
+  </data>
+  <data name="Role.AtLeastOneAccessShouldBeDefined" xml:space="preserve">
+    <value>Қолжетімділіксіз рөл жасау мүмкін емес.</value>
+  </data>
+  <data name="Role.CouldntDetermineCreator" xml:space="preserve">
+    <value>Рөлді жасаушы көрсетілуі тиіс.</value>
+  </data>
+  <data name="Role.HasAssignedUsers" xml:space="preserve">
+    <value>«{RoleId}» рөлі пайдаланушыларға тағайындалған (саны: {UsersCount}). Жою кезінде ол олардан алынып тасталады; мәжбүрлі жоюды растаңыз.</value>
+  </data>
+  <data name="Role.InvalidName" xml:space="preserve">
+    <value>Рөл атауы тек әріптерден тұруы және 16 таңбадан аспауы тиіс.</value>
+  </data>
+  <data name="Role.NameAlreadyExists" xml:space="preserve">
+    <value>«{Name}» атауымен рөл бұрыннан бар.</value>
+  </data>
+  <data name="Role.NotFound" xml:space="preserve">
+    <value>«{RoleId}» идентификаторы бар рөл табылмады.</value>
+  </data>
+  <data name="RootSetup.InvalidToken" xml:space="preserve">
+    <value>Бастапқы баптау токені жоқ немесе дұрыс емес.</value>
+  </data>
+  <data name="User.AccessProjectionFailed" xml:space="preserve">
+    <value>«{UserId}» пайдаланушысы сақталды, бірақ оның қолжетімділігін сәйкестендіру провайдерінде қолдану мүмкін болмады. Қолжетімділікті жаңартуды қайталаңыз.</value>
+  </data>
+  <data name="User.AlreadyDeleted" xml:space="preserve">
+    <value>Пайдаланушы әлдеқашан жойылған.</value>
+  </data>
+  <data name="User.AtLeastOneAccessShouldBeDefined" xml:space="preserve">
+    <value>Жеке қолжетімділіксіз пайдаланушыны жасау мүмкін емес.</value>
+  </data>
+  <data name="User.CannotChangeOwnAccess" xml:space="preserve">
+    <value>Өз қолжетімділігіңізді өзгерту мүмкін емес.</value>
+  </data>
+  <data name="User.EmptyRoleId" xml:space="preserve">
+    <value>Рөл көрсетілуі тиіс.</value>
+  </data>
+  <data name="User.IdentityAlreadyLinked" xml:space="preserve">
+    <value>«{IdentityId}» тіркелгісі басқа пайдаланушыға байланыстырылған.</value>
+  </data>
+  <data name="User.InvalidIdentityId" xml:space="preserve">
+    <value>Тіркелгі идентификаторы 1-ден 2048-ге дейін таңбадан тұруы тиіс.</value>
+  </data>
+  <data name="User.NotDeleted" xml:space="preserve">
+    <value>Пайдаланушы жойылмаған.</value>
+  </data>
+  <data name="User.NotFound" xml:space="preserve">
+    <value>«{UserId}» идентификаторы бар пайдаланушы табылмады.</value>
+  </data>
+  <data name="User.NotFoundByIdentity" xml:space="preserve">
+    <value>«{IdentityId}» тіркелгісіне байланыстырылған белсенді пайдаланушы табылмады.</value>
+  </data>
+  <data name="User.PasswordNotAllowedForExistingIdentity" xml:space="preserve">
+    <value>Құпиясөзді тек жаңа тіркелгі жасағанда орнатуға болады; бұл логин үшін тіркелгі бұрыннан бар.</value>
+  </data>
+  <data name="User.RoleMismatch" xml:space="preserve">
+    <value>Пайдаланушыға тағайындалған рөл ({UserRole}) сұралған рөлге ({RequestedRole}) сәйкес келмейді.</value>
+  </data>
+  <data name="User.RootAccessIsImmutable" xml:space="preserve">
+    <value>Бас әкімші қолжетімділік тексерулерінен өтпейді; оның рөлі мен жеке қолжетімділігін өзгерту мүмкін емес.</value>
+  </data>
+  <data name="User.RootAlreadyExists" xml:space="preserve">
+    <value>Бас әкімші бұрыннан бар; ол тек біреу ғана болуы мүмкін.</value>
+  </data>
+  <data name="User.RootCannotBeDeleted" xml:space="preserve">
+    <value>Бас әкімшіні жою мүмкін емес.</value>
+  </data>
+  <data name="User.RootCreationInProgress" xml:space="preserve">
+    <value>Бас әкімшіні жасау қазір орындалуда. Сәлден кейін қайталап көріңіз.</value>
+  </data>
+</root>

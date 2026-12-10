@@ -145,7 +145,7 @@ public class DeleteRoleCommandTests
         error.Type.Should().Be(ErrorType.Conflict);
         error.Metadata.Should().NotBeNull();
         error.Metadata![RoleFeatureErrors.UsersCountMetadataKey].Should().Be(2);
-        error.Metadata[RoleFeatureErrors.RoleIdMetadataKey].Should().Be(role.Id);
+        error.Metadata[RoleFeatureErrors.RoleIdMetadataKey].Should().Be(role.Id.ToString());
         first.RoleId.Should().Be(role.Id);
         second.RoleId.Should().Be(role.Id);
         await AssertNothingDeletedAsync();
@@ -229,7 +229,7 @@ public class DeleteRoleCommandTests
         error.Code.Should().Be("Role.AccessProjectionFailed");
         error.Type.Should().Be(ErrorType.Failure);
         error.Metadata.Should().NotBeNull();
-        error.Metadata![RoleFeatureErrors.RoleIdMetadataKey].Should().Be(role.Id);
+        error.Metadata![RoleFeatureErrors.RoleIdMetadataKey].Should().Be(role.Id.ToString());
         user.RoleId.Should().Be(role.Id);
         _roleRepository.DidNotReceive().Remove(Arg.Any<Role>());
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
@@ -259,7 +259,7 @@ public class DeleteRoleCommandTests
         error.Code.Should().Be("Role.AccessProjectionFailed");
         error.Type.Should().Be(ErrorType.Failure);
         error.Metadata.Should().NotBeNull();
-        error.Metadata![RoleFeatureErrors.RoleIdMetadataKey].Should().Be(role.Id);
+        error.Metadata![RoleFeatureErrors.RoleIdMetadataKey].Should().Be(role.Id.ToString());
         user.RoleId.Should().Be(role.Id);
         _roleRepository.DidNotReceive().Remove(Arg.Any<Role>());
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());

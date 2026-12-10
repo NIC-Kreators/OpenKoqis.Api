@@ -13,7 +13,7 @@ public static class RoleFeatureErrors
 
     public static Error NotFound(RoleId id) => Error.NotFound(
         code: "Role.NotFound",
-        description: $"No role with id '{id}' exists.");
+        metadata: new Dictionary<string, object> { [RoleIdMetadataKey] = id.ToString() });
 
     /// <summary>
     /// The role is assigned to active users, and the deletion was not forced. The role id is in the metadata under
@@ -21,10 +21,9 @@ public static class RoleFeatureErrors
     /// </summary>
     public static Error HasAssignedUsers(RoleId roleId, int usersCount) => Error.Conflict(
         code: "Role.HasAssignedUsers",
-        description: $"Role '{roleId}' is assigned to {usersCount} user(s). Deleting it unassigns them; force the deletion to proceed.",
         metadata: new Dictionary<string, object>
         {
-            [RoleIdMetadataKey] = roleId,
+            [RoleIdMetadataKey] = roleId.ToString(),
             [UsersCountMetadataKey] = usersCount,
         });
 
@@ -34,6 +33,5 @@ public static class RoleFeatureErrors
     /// </summary>
     public static Error AccessProjectionFailed(RoleId roleId) => Error.Failure(
         code: "Role.AccessProjectionFailed",
-        description: $"The change of role '{roleId}' was not applied to the identity provider and nothing was saved. Repeat the request.",
-        metadata: new Dictionary<string, object> { [RoleIdMetadataKey] = roleId });
+        metadata: new Dictionary<string, object> { [RoleIdMetadataKey] = roleId.ToString() });
 }

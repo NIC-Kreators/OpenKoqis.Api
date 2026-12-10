@@ -256,7 +256,7 @@ public class UpdateRoleCommandTests
         var error = result.Errors.Should().ContainSingle().Subject;
         error.Code.Should().Be("Role.AccessProjectionFailed");
         error.Type.Should().Be(ErrorType.Failure);
-        error.Metadata![RoleFeatureErrors.RoleIdMetadataKey].Should().Be(role.Id);
+        error.Metadata![RoleFeatureErrors.RoleIdMetadataKey].Should().Be(role.Id.ToString());
         await _accessProjection.Received(1).RoleChanged(Arg.Any<Role>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
@@ -282,7 +282,7 @@ public class UpdateRoleCommandTests
         result.IsError.Should().BeTrue();
         var error = result.Errors.Should().ContainSingle().Subject;
         error.Code.Should().Be("Role.AccessProjectionFailed");
-        error.Metadata![RoleFeatureErrors.RoleIdMetadataKey].Should().Be(role.Id);
+        error.Metadata![RoleFeatureErrors.RoleIdMetadataKey].Should().Be(role.Id.ToString());
         await _accessProjection.Received(1).RoleChanged(Arg.Any<Role>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }

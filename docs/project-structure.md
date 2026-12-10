@@ -136,8 +136,26 @@ Adapters for the shared ports: the Redis-protocol (Garnet) lock manager and its 
 
 Web-layer plumbing every module's `HttpApi` project repeats otherwise: caller authorization (`RequireAccess` and
 `RequireCaller` endpoint conventions, backed by a handler that resolves the caller per request and evaluates
-`Access`), error-to-problem-details mapping, the `/api/v1` route group, `PageQuery` / `PageResponse<T>`, and the
-OpenAPI bearer scheme.
+`Access`), error-to-problem-details mapping, error localization, the `/api/v1` route group, `PageQuery` /
+`PageResponse<T>`, and the OpenAPI bearer scheme.
+
+#### Errors and localization
+
+- **Code and metadata only in Domain/Application:** Domain and Application stay culture-free and carry no user-facing
+  prose. Each ErrorOr `Error` defines a stable English `Code` (e.g. `Login.InvalidEmail`) and stores any dynamic values
+  in `Error.Metadata` as primitives or strings under PascalCase keys declared as `public const string` on the `*Errors`
+  class.
+- **Per-module `.resx` catalogs via `IStringLocalizer<T>`:** Translation happens at the HTTP edge in
+  `ErrorResults.ToProblem()` through `ErrorLocalizer`, which aggregates ASP.NET Core's `IStringLocalizer<T>` catalogs
+  and substitutes `{Key}` placeholders from `Metadata`. Each module owns `Resources/<Module>Errors{,.ru,.kk}.resx`
+  (neutral `.resx` for English, plus `.ru.resx` and `.kk.resx`) with an empty marker class and registers it via
+  `AddErrorLocalization<TResource>()` in `Add{Module}`. `Shared.HttpApi` registers `SharedErrors` for `Access.*`,
+  `Caller.*`, and `PaginatedRequest.*`.
+- **Culture negotiation:** `AddSharedHttpApiSettings` configures `RequestLocalizationOptions` for `en` (default), `ru`,
+  and `kk` using `Accept-Language` only and emits `Content-Language` on responses.
+- **Completeness tests:** Each module's `HttpApi.UnitTests` project includes a catalog completeness test reflecting
+  over `*Errors` classes to verify that every error code has non-empty `en`, `ru`, and `kk` entries, every template
+  placeholder exists in `Metadata`, and every factory parameter is stored in `Metadata`.
 
 Split out further shared layers only once there is real content for them. Empty layers created for symmetry are a
 cost with no return.

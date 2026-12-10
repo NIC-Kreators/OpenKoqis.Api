@@ -21,14 +21,10 @@ public readonly record struct PaginatedRequestDto
     public static ErrorOr<PaginatedRequestDto> Create(uint page, uint pageSize)
     {
         if (page == 0)
-            return Error.Validation(
-                code: "PaginatedRequest.PageZero",
-                description: "You cannot request the page 0. Start from 1.");
+            return PaginationErrors.PageZero;
 
         if (pageSize is 0 or > MaxPageSize)
-            return Error.Validation(
-                code: "PaginatedRequest.PageSizeOutOfRange",
-                description: $"You can request only page size between 1 and {MaxPageSize}.");
+            return PaginationErrors.PageSizeOutOfRange(MaxPageSize);
 
         return new PaginatedRequestDto(page, pageSize);
     }

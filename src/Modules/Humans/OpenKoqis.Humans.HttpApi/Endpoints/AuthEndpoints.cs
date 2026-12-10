@@ -127,10 +127,7 @@ internal static class AuthEndpoints
         var identityId = httpContext.User.FindFirst("sub")?.Value;
         if (string.IsNullOrWhiteSpace(identityId))
         {
-            return new List<Error>
-            {
-                Error.Unauthorized("Auth.MissingSubject", "The access token has no subject claim."),
-            }.ToProblem();
+            return new List<Error> { AuthErrors.MissingSubject }.ToProblem();
         }
 
         var result = await sender.Send(new GetCurrentUserQueryRequest { IdentityId = identityId }, ct);

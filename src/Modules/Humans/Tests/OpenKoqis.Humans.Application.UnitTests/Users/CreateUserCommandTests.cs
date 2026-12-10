@@ -775,7 +775,7 @@ public class CreateUserCommandTests
         error.Type.Should().Be(ErrorType.Failure);
         _added.Should().NotBeNull();
         error.Metadata.Should().NotBeNull();
-        error.Metadata![UserFeatureErrors.UserIdMetadataKey].Should().Be(_added!.Id);
+        error.Metadata![UserFeatureErrors.UserIdMetadataKey].Should().Be(_added!.Id.ToString());
         await _identityProvider.DidNotReceive().Delete(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
@@ -802,7 +802,7 @@ public class CreateUserCommandTests
         error.Type.Should().Be(ErrorType.Failure);
         _added.Should().NotBeNull();
         error.Metadata.Should().NotBeNull();
-        error.Metadata![UserFeatureErrors.UserIdMetadataKey].Should().Be(_added!.Id);
+        error.Metadata![UserFeatureErrors.UserIdMetadataKey].Should().Be(_added!.Id.ToString());
         await _identityProvider.DidNotReceive().Delete(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Access.InvalidAccessString" xml:space="preserve">
+    <value>Қолжетімділік жолының пішімі жарамсыз. Мысал: example-resource:read,write. Алынған мән: «{Received}».</value>
+  </data>
+  <data name="Access.InvalidPermission" xml:space="preserve">
+    <value>Рұқсат атауының пішімі жарамсыз. Мысал: example-permission. Алынған мән: «{Received}».</value>
+  </data>
+  <data name="Access.InvalidResource" xml:space="preserve">
+    <value>Ресурс атауының пішімі жарамсыз. Мысал: example-resource. Алынған мән: «{Received}».</value>
+  </data>
+  <data name="Access.NoPermissions" xml:space="preserve">
+    <value>Қолжетімділік кемінде бір рұқсатты қамтуы тиіс.</value>
+  </data>
+  <data name="Caller.AccessNotCovered" xml:space="preserve">
+    <value>«{Access}» қолжетімділігін беру мүмкін емес: сіздің жеке қолжетімділігіңіз оны қамтымайды.</value>
+  </data>
+  <data name="PaginatedRequest.PageSizeOutOfRange" xml:space="preserve">
+    <value>Бет өлшемі 1 мен {MaxPageSize} аралығында болуы тиіс.</value>
+  </data>
+  <data name="PaginatedRequest.PageZero" xml:space="preserve">
+    <value>Бет нөмірі кемінде 1 болуы тиіс.</value>
+  </data>
+</root>

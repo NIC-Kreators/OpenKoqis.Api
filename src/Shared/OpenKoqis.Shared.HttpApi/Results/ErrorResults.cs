@@ -1,5 +1,7 @@
 using ErrorOr;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using OpenKoqis.Shared.HttpApi.Localization;
 
 namespace OpenKoqis.Shared.HttpApi.Results;
 
@@ -24,25 +26,42 @@ public static class ErrorResults
             throw new ArgumentException("At least one error is required.", nameof(errors));
         }
 
-        if (errors.All(e => e.Type == ErrorType.Validation))
-        {
-            var validation = errors
-                .GroupBy(e => e.Code)
-                .ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray());
-            return TypedResults.ValidationProblem(validation);
-        }
+        return new LocalizedProblemResult(errors);
+    }
 
-        var statusCode = StatusCodeOf(errors[0].Type);
-        var details = errors.Select(e => new ErrorDetail(e.Code, e.Description, e.Metadata)).ToArray();
-        return TypedResults.Problem(
-            statusCode: statusCode,
-            title: ReasonPhrase(statusCode),
-            detail: errors[0].Description,
-            extensions: new Dictionary<string, object?>
+    private sealed class LocalizedProblemResult(IReadOnlyList<Error> errors) : IResult
+    {
+        public Task ExecuteAsync(HttpContext httpContext)
+        {
+            var localizer = httpContext.RequestServices?.GetService<ErrorLocalizer>();
+
+            string Describe(Error error) => localizer is null ? error.Description : localizer.Localize(error);
+
+            IResult inner;
+            if (errors.All(e => e.Type == ErrorType.Validation))
             {
-                ["code"] = errors[0].Code,
-                ["errors"] = details,
-            });
+                var validation = errors
+                    .GroupBy(e => e.Code)
+                    .ToDictionary(g => g.Key, g => g.Select(Describe).ToArray());
+                inner = TypedResults.ValidationProblem(validation);
+            }
+            else
+            {
+                var statusCode = StatusCodeOf(errors[0].Type);
+                var details = errors.Select(e => new ErrorDetail(e.Code, Describe(e), e.Metadata)).ToArray();
+                inner = TypedResults.Problem(
+                    statusCode: statusCode,
+                    title: ReasonPhrase(statusCode),
+                    detail: Describe(errors[0]),
+                    extensions: new Dictionary<string, object?>
+                    {
+                        ["code"] = errors[0].Code,
+                        ["errors"] = details,
+                    });
+            }
+
+            return inner.ExecuteAsync(httpContext);
+        }
     }
 
     private static int StatusCodeOf(ErrorType type) => type switch

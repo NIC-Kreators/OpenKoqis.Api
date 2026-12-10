@@ -8,10 +8,12 @@ namespace OpenKoqis.Shared.Application.Security;
 /// </summary>
 public static class CallerErrors
 {
+    public const string AccessMetadataKey = "Access";
+
     /// <summary>
     /// The caller tried to hand out <paramref name="access"/>, which their own access does not cover.
     /// </summary>
     public static Error AccessNotCovered(Access access) => Error.Forbidden(
         code: "Caller.AccessNotCovered",
-        description: $"You cannot grant '{access}': your own access does not cover it.");
+        metadata: new Dictionary<string, object> { [AccessMetadataKey] = access.ToString() });
 }

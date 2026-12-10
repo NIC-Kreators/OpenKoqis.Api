@@ -45,6 +45,7 @@ public sealed class HumansApiHost : IAsyncDisposable
 
         var app = builder.Build();
 
+        app.UseRequestLocalization();
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapHumans();

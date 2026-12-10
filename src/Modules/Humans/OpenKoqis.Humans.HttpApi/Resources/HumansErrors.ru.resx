@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Auth.MissingSubject" xml:space="preserve">
+    <value>В токене доступа отсутствует идентификатор субъекта.</value>
+  </data>
+  <data name="HumanName.AllSymbolsShouldBeALetter" xml:space="preserve">
+    <value>Имя может содержать только буквы, длина каждого слова — от 1 до 16 символов.</value>
+  </data>
+  <data name="HumanName.WrongAmountOfWords" xml:space="preserve">
+    <value>Имя должно состоять от 1 до 3 слов. Найдено: {Found}.</value>
+  </data>
+  <data name="Identity.AlreadyExists" xml:space="preserve">
+    <value>Учётная запись с логином «{Login}» уже существует в провайдере учётных записей.</value>
+  </data>
+  <data name="Identity.Disabled" xml:space="preserve">
+    <value>Учётная запись с логином «{Login}» отключена в провайдере учётных записей.</value>
+  </data>
+  <data name="Identity.EmptyPassword" xml:space="preserve">
+    <value>Пароль не может быть пустым.</value>
+  </data>
+  <data name="Identity.InvalidCredentials" xml:space="preserve">
+    <value>Неверный логин или пароль.</value>
+  </data>
+  <data name="Identity.InvalidRefreshToken" xml:space="preserve">
+    <value>Токен обновления истёк, отозван или неизвестен.</value>
+  </data>
+  <data name="Identity.LoginRejected" xml:space="preserve">
+    <value>Провайдер учётных записей отклонил логин «{Login}»: {Reason}</value>
+  </data>
+  <data name="Identity.NotFound" xml:space="preserve">
+    <value>Учётная запись с логином «{Login}» не найдена в провайдере учётных записей.</value>
+  </data>
+  <data name="Identity.NotFoundById" xml:space="preserve">
+    <value>Учётная запись с идентификатором «{IdentityId}» не найдена в провайдере учётных записей.</value>
+  </data>
+  <data name="Identity.PasswordRejected" xml:space="preserve">
+    <value>Провайдер учётных записей отклонил пароль: {Reason}</value>
+  </data>
+  <data name="Login.Empty" xml:space="preserve">
+    <value>Логин не может быть пустым.</value>
+  </data>
+  <data name="Login.InvalidEmail" xml:space="preserve">
+    <value>Электронная почта должна быть корректным адресом в формате «name@domain.tld».</value>
+  </data>
+  <data name="Login.InvalidPhoneNumber" xml:space="preserve">
+    <value>Номер телефона должен быть в международном формате: «+» и от 8 до 15 цифр, включая код страны.</value>
+  </data>
+  <data name="Login.InvalidUsername" xml:space="preserve">
+    <value>Имя пользователя должно содержать от 3 до 64 символов (латинские буквы, цифры, «.», «_» и «-»), начинаться с буквы и заканчиваться буквой или цифрой.</value>
+  </data>
+  <data name="Role.AccessProjectionFailed" xml:space="preserve">
+    <value>Изменение роли «{RoleId}» не удалось применить в провайдере учётных записей, изменения не сохранены. Повторите запрос.</value>
+  </data>
+  <data name="Role.AtLeastOneAccessShouldBeDefined" xml:space="preserve">
+    <value>Невозможно создать роль без доступа.</value>
+  </data>
+  <data name="Role.CouldntDetermineCreator" xml:space="preserve">
+    <value>Создатель роли должен быть указан.</value>
+  </data>
+  <data name="Role.HasAssignedUsers" xml:space="preserve">
+    <value>Роль «{RoleId}» назначена пользователям (количество: {UsersCount}). При удалении она будет снята с них; подтвердите принудительное удаление.</value>
+  </data>
+  <data name="Role.InvalidName" xml:space="preserve">
+    <value>Название роли должно содержать только буквы и быть не длиннее 16 символов.</value>
+  </data>
+  <data name="Role.NameAlreadyExists" xml:space="preserve">
+    <value>Роль с названием «{Name}» уже существует.</value>
+  </data>
+  <data name="Role.NotFound" xml:space="preserve">
+    <value>Роль с идентификатором «{RoleId}» не найдена.</value>
+  </data>
+  <data name="RootSetup.InvalidToken" xml:space="preserve">
+    <value>Токен первоначальной настройки отсутствует или неверен.</value>
+  </data>
+  <data name="User.AccessProjectionFailed" xml:space="preserve">
+    <value>Пользователь «{UserId}» сохранён, но его доступ не удалось применить в провайдере учётных записей. Повторите обновление доступа.</value>
+  </data>
+  <data name="User.AlreadyDeleted" xml:space="preserve">
+    <value>Пользователь уже удалён.</value>
+  </data>
+  <data name="User.AtLeastOneAccessShouldBeDefined" xml:space="preserve">
+    <value>Невозможно создать пользователя без индивидуального доступа.</value>
+  </data>
+  <data name="User.CannotChangeOwnAccess" xml:space="preserve">
+    <value>Нельзя изменить собственный доступ.</value>
+  </data>
+  <data name="User.EmptyRoleId" xml:space="preserve">
+    <value>Необходимо указать роль.</value>
+  </data>
+  <data name="User.IdentityAlreadyLinked" xml:space="preserve">
+    <value>Учётная запись «{IdentityId}» уже привязана к другому пользователю.</value>
+  </data>
+  <data name="User.InvalidIdentityId" xml:space="preserve">
+    <value>Идентификатор учётной записи должен содержать от 1 до 2048 символов.</value>
+  </data>
+  <data name="User.NotDeleted" xml:space="preserve">
+    <value>Пользователь не удалён.</value>
+  </data>
+  <data name="User.NotFound" xml:space="preserve">
+    <value>Пользователь с идентификатором «{UserId}» не найден.</value>
+  </data>
+  <data name="User.NotFoundByIdentity" xml:space="preserve">
+    <value>Активный пользователь, привязанный к учётной записи «{IdentityId}», не найден.</value>
+  </data>
+  <data name="User.PasswordNotAllowedForExistingIdentity" xml:space="preserve">
+    <value>Пароль можно задать только при создании новой учётной записи; для этого логина учётная запись уже существует.</value>
+  </data>
+  <data name="User.RoleMismatch" xml:space="preserve">
+    <value>Назначенная пользователю роль ({UserRole}) не совпадает с запрошенной ролью ({RequestedRole}).</value>
+  </data>
+  <data name="User.RootAccessIsImmutable" xml:space="preserve">
+    <value>Главный администратор обходит проверки доступа; его роль и индивидуальный доступ нельзя изменить.</value>
+  </data>
+  <data name="User.RootAlreadyExists" xml:space="preserve">
+    <value>Главный администратор уже существует; он может быть только один.</value>
+  </data>
+  <data name="User.RootCannotBeDeleted" xml:space="preserve">
+    <value>Главного администратора нельзя удалить.</value>
+  </data>
+  <data name="User.RootCreationInProgress" xml:space="preserve">
+    <value>Создание главного администратора уже выполняется. Повторите попытку позже.</value>
+  </data>
+</root>

@@ -8,20 +8,11 @@ namespace OpenKoqis.Humans.Domain.Users.Errors;
 /// </summary>
 public static class LoginErrors
 {
-    public static Error Empty => Error.Validation(
-        code: "Login.Empty",
-        description: "Login cannot be empty.");
+    public static Error Empty => Error.Validation(code: "Login.Empty");
 
-    public static Error InvalidUsername => Error.Validation(
-        code: "Login.InvalidUsername",
-        description: "Username should be between 3 and 64 symbols of latin letters, digits, '.', '_' and '-', "
-                     + "start with a letter and end with a letter or digit.");
+    public static Error InvalidUsername => Error.Validation(code: "Login.InvalidUsername");
 
-    public static Error InvalidEmail => Error.Validation(
-        code: "Login.InvalidEmail",
-        description: "Email should be a valid address in the form 'name@domain.tld'.");
+    public static Error InvalidEmail => Error.Validation(code: "Login.InvalidEmail");
 
-    public static Error InvalidPhoneNumber => Error.Validation(
-        code: "Login.InvalidPhoneNumber",
-        description: "Phone number should be in international format: '+' followed by 8-15 digits, including the country code.");
+    public static Error InvalidPhoneNumber => Error.Validation(code: "Login.InvalidPhoneNumber");
 }

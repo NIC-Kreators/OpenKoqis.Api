@@ -39,6 +39,7 @@ app.MapDefaultEndpoints();
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 
+app.UseRequestLocalization();
 app.UseAuthentication();
 app.UseAuthorization();
 
