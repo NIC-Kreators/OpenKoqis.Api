@@ -22,7 +22,10 @@ internal static class AuthEndpoints
         group.MapPost("/root", CreateRootAdmin)
             .AllowAnonymous()
             .WithName("CreateRootAdmin")
-            .WithSummary("Creates the root administrator, authorized by the root setup token.")
+            .WithSummary("Create root admin")
+            .WithDescription(
+                "Creates the initial root administrator account and returns a token pair. "
+                + "Authorized by the one-time root setup token; succeeds only while no root user exists.")
             .Produces<CreateRootAdminResponse>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -31,7 +34,8 @@ internal static class AuthEndpoints
         group.MapPost("/sign-in", SignIn)
             .AllowAnonymous()
             .WithName("SignIn")
-            .WithSummary("Signs a user in with a login and password.")
+            .WithSummary("Sign in")
+            .WithDescription("Authenticates a user with a login and password and returns an access and refresh token pair.")
             .Produces<TokensResponse>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
@@ -39,7 +43,8 @@ internal static class AuthEndpoints
         group.MapPost("/refresh", Refresh)
             .AllowAnonymous()
             .WithName("RefreshTokens")
-            .WithSummary("Exchanges a refresh token for a new token pair.")
+            .WithSummary("Refresh tokens")
+            .WithDescription("Exchanges a valid refresh token for a new access and refresh token pair.")
             .Produces<TokensResponse>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
@@ -47,14 +52,16 @@ internal static class AuthEndpoints
         group.MapPost("/sign-out", SignOut)
             .AllowAnonymous()
             .WithName("SignOut")
-            .WithSummary("Ends the session a refresh token belongs to.")
+            .WithSummary("Sign out")
+            .WithDescription("Revokes the session associated with the provided refresh token.")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
         group.MapGet("/me", GetCurrentUser)
             .RequireCaller()
             .WithName("GetCurrentUser")
-            .WithSummary("Returns the signed-in user and the access they hold.")
+            .WithSummary("Get current user")
+            .WithDescription("Returns the profile of the currently signed-in user along with their effective access permissions.")
             .Produces<CurrentUserResponse>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);

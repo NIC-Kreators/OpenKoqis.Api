@@ -21,7 +21,10 @@ internal static class IdentityEndpoints
         group.MapGet("/", SearchIdentities)
             .RequireAccess(IdentityResource.Name, IdentityResource.Read)
             .WithName("SearchIdentities")
-            .WithSummary("Searches identity-provider accounts that can be linked to a user.")
+            .WithSummary("Search identities")
+            .WithDescription(
+                "Searches identity-provider accounts by query term with pagination to find accounts "
+                + "that can be linked to a user.")
             .Produces<PageResponse<IdentityResponse>>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
 

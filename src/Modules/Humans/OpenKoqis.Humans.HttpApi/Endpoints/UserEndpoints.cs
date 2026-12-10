@@ -24,14 +24,20 @@ internal static class UserEndpoints
         group.MapGet("/", GetUsers)
             .RequireAccess(UserResource.Name, UserResource.Read)
             .WithName("GetUsers")
-            .WithSummary("Lists users, optionally filtered by search text, role, and deletion state.")
+            .WithSummary("List users")
+            .WithDescription(
+                "Returns a paginated list of users, optionally filtered by search text, role ID, "
+                + "and soft-deletion state (defaults to active users).")
             .Produces<PageResponse<UserResponse>>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
         group.MapGet("/{id:guid}", GetUserById)
             .RequireAccess(UserResource.Name, UserResource.Read)
             .WithName("GetUserById")
-            .WithSummary("Returns a user.")
+            .WithSummary("Get user")
+            .WithDescription(
+                "Returns a single user by their identifier, including profile details, "
+                + "assigned role, and dedicated access.")
             .Produces<UserResponse>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
@@ -39,7 +45,10 @@ internal static class UserEndpoints
             .RequireAccess(UserResource.Name, UserResource.Create)
             .RequireAccess(UserResource.Name, UserResource.Grant)
             .WithName("CreateUser")
-            .WithSummary("Creates a user.")
+            .WithSummary("Create user")
+            .WithDescription(
+                "Creates a new user account with profile details, optional role assignment, and dedicated access. "
+                + "Non-root callers may only grant access covered by their own.")
             .Produces<UserResponse>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -48,7 +57,8 @@ internal static class UserEndpoints
         group.MapPut("/{id:guid}/profile", UpdateProfile)
             .RequireAccess(UserResource.Name, UserResource.Edit)
             .WithName("UpdateUserProfile")
-            .WithSummary("Updates a user's name and contact details.")
+            .WithSummary("Update user profile")
+            .WithDescription("Updates a user's full name, email address, and phone number.")
             .Produces<UserResponse>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -56,7 +66,10 @@ internal static class UserEndpoints
         group.MapPut("/{id:guid}/access", UpdateAccess)
             .RequireAccess(UserResource.Name, UserResource.Grant)
             .WithName("UpdateUserAccess")
-            .WithSummary("Replaces a user's role and dedicated access.")
+            .WithSummary("Update user access")
+            .WithDescription(
+                "Replaces a user's assigned role and dedicated access entries. "
+                + "Non-root callers may only grant access covered by their own.")
             .Produces<UserResponse>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -65,7 +78,10 @@ internal static class UserEndpoints
         group.MapDelete("/{id:guid}", DeleteUser)
             .RequireAccess(UserResource.Name, UserResource.Delete)
             .WithName("DeleteUser")
-            .WithSummary("Soft-deletes a user.")
+            .WithSummary("Delete user")
+            .WithDescription(
+                "Soft-deletes a user, revoking their active access while retaining the record "
+                + "for potential restoration.")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -73,7 +89,8 @@ internal static class UserEndpoints
         group.MapPost("/{id:guid}/restore", RestoreUser)
             .RequireAccess(UserResource.Name, UserResource.Delete)
             .WithName("RestoreUser")
-            .WithSummary("Restores a soft-deleted user.")
+            .WithSummary("Restore user")
+            .WithDescription("Restores a previously soft-deleted user account to active status.")
             .Produces<UserResponse>()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);

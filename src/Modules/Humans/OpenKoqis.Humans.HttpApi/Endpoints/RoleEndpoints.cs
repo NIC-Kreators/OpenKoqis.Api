@@ -23,21 +23,30 @@ internal static class RoleEndpoints
         group.MapGet("/", GetRoles)
             .RequireAccess(RoleResource.Name, RoleResource.Read)
             .WithName("GetRoles")
-            .WithSummary("Lists roles with the number of users holding each.")
+            .WithSummary("List roles")
+            .WithDescription(
+                "Returns a paginated list of roles, optionally filtered by a search term, "
+                + "including the number of users assigned to each role.")
             .Produces<PageResponse<RoleSummaryResponse>>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
         group.MapGet("/{id:guid}", GetRoleById)
             .RequireAccess(RoleResource.Name, RoleResource.Read)
             .WithName("GetRoleById")
-            .WithSummary("Returns a role with the number of users holding it.")
+            .WithSummary("Get role")
+            .WithDescription(
+                "Returns a single role by its identifier, including its bundled accesses "
+                + "and the number of users holding it.")
             .Produces<RoleSummaryResponse>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPost("/", CreateRole)
             .RequireAccess(RoleResource.Name, RoleResource.Create)
             .WithName("CreateRole")
-            .WithSummary("Creates a role.")
+            .WithSummary("Create role")
+            .WithDescription(
+                "Creates a new role with a unique name and a set of bundled accesses. "
+                + "Non-root callers may only grant accesses covered by their own.")
             .Produces<RoleResponse>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -46,7 +55,10 @@ internal static class RoleEndpoints
         group.MapPut("/{id:guid}", UpdateRole)
             .RequireAccess(RoleResource.Name, RoleResource.Edit)
             .WithName("UpdateRole")
-            .WithSummary("Renames a role and replaces the accesses it bundles.")
+            .WithSummary("Update role")
+            .WithDescription(
+                "Renames an existing role and replaces its bundled accesses. "
+                + "Non-root callers may only grant accesses covered by their own.")
             .Produces<RoleResponse>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -56,7 +68,10 @@ internal static class RoleEndpoints
         group.MapDelete("/{id:guid}", DeleteRole)
             .RequireAccess(RoleResource.Name, RoleResource.Delete)
             .WithName("DeleteRole")
-            .WithSummary("Deletes a role; with force, also when users still hold it.")
+            .WithSummary("Delete role")
+            .WithDescription(
+                "Deletes a role by its identifier. Fails with a conflict if users still hold the role "
+                + "unless force=true is specified.")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);

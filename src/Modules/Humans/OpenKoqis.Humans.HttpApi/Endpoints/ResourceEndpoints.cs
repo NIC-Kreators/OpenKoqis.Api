@@ -17,7 +17,10 @@ internal static class ResourceEndpoints
         group.MapGet("/", GetResources)
             .RequireAccess(RoleResource.Name, RoleResource.Read)
             .WithName("GetResources")
-            .WithSummary("Lists every resource, with its allowed permissions, that access can be granted on.")
+            .WithSummary("List resources")
+            .WithDescription(
+                "Lists all registered resources sorted by name, along with the allowed permissions "
+                + "that can be granted on each.")
             .Produces<IReadOnlyList<ResourceResponse>>();
 
         return api;

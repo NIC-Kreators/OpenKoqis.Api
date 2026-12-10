@@ -108,7 +108,7 @@ New modules copy this shape:
   `code` extension.
 - Request and response records live in `Contracts/`; list endpoints take `PageQuery` and return `PageResponse<T>`.
 - Every endpoint declares its access with `RequireAccess`/`RequireCaller`, or `AllowAnonymous` explicitly, and
-  documents itself with `WithName`, `WithSummary`, `Produces` and `ProducesProblem`.
+  documents itself with `WithName`, `WithSummary`, `WithDescription`, `Produces` and `ProducesProblem`.
 - The host adds the module in `Program.cs` next to `AddSharedInfrastructure` / `AddSharedHttpApi`, and calls
   `Map{Module}()` after `UseAuthentication()` / `UseAuthorization()`.
 
