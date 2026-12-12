@@ -40,7 +40,8 @@ internal sealed class KratosAuthFlowProvider(
                 string.Equals(node?["attributes"]?["name"]?.GetValue<string>(), "provider", StringComparison.OrdinalIgnoreCase))
             {
                 var id = node?["attributes"]?["value"]?.GetValue<string>();
-                var label = node?["meta"]?["label"]?["text"]?.GetValue<string>() ?? id;
+                var providerName = node?["meta"]?["label"]?["context"]?["provider"]?.GetValue<string>();
+                var label = string.IsNullOrWhiteSpace(providerName) ? id : providerName;
                 if (!string.IsNullOrWhiteSpace(id))
                     oidcProviders.Add(new OidcProviderDto(id, label!));
             }
