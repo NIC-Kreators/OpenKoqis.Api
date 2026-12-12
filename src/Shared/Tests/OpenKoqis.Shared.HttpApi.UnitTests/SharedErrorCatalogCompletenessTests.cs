@@ -27,7 +27,11 @@ public partial class SharedErrorCatalogCompletenessTests
 
         AssertCatalogCompleteness(
             localizer,
-            [typeof(AccessErrors).Assembly, typeof(PaginationErrors).Assembly]);
+            [
+                typeof(AccessErrors).Assembly,
+                typeof(PaginationErrors).Assembly,
+                typeof(SharedErrors).Assembly,
+            ]);
     }
 
     private static void AssertCatalogCompleteness(IStringLocalizer localizer, Assembly[] assemblies)

@@ -24,6 +24,18 @@
   <data name="Access.NoPermissions" xml:space="preserve">
     <value>Доступ должен содержать хотя бы одно разрешение.</value>
   </data>
+  <data name="ApiVersion.Ambiguous" xml:space="preserve">
+    <value>В запросе указано несколько противоречащих друг другу версий API.</value>
+  </data>
+  <data name="ApiVersion.Invalid" xml:space="preserve">
+    <value>Версия API «{RequestedVersion}» имеет неверный формат.</value>
+  </data>
+  <data name="ApiVersion.Unspecified" xml:space="preserve">
+    <value>Необходимо указать версию API.</value>
+  </data>
+  <data name="ApiVersion.Unsupported" xml:space="preserve">
+    <value>Версия API «{RequestedVersion}» не поддерживается.</value>
+  </data>
   <data name="Caller.AccessNotCovered" xml:space="preserve">
     <value>Невозможно выдать доступ «{Access}»: ваш собственный доступ его не покрывает.</value>
   </data>

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OpenKoqis.Humans.Testing;
 using OpenKoqis.Shared.HttpApi;
+using OpenKoqis.Shared.HttpApi.Versioning;
 using OpenKoqis.Shared.Infrastructure;
 
 namespace OpenKoqis.Humans.HttpApi.IntegrationTests;
@@ -48,6 +49,7 @@ public sealed class HumansApiHost : IAsyncDisposable
         app.UseRequestLocalization();
         app.UseAuthentication();
         app.UseAuthorization();
+        app.MapApiVersionDiscovery();
         app.MapHumans();
 
         await app.StartAsync();

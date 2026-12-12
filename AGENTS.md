@@ -43,6 +43,12 @@ suppressed.
 
 Husky.Net installs itself on restore and runs `dotnet format` on staged `.cs` files pre-commit.
 
+> **Sandboxed `dotnet` runs — never redirect `HOME` into the repo.**
+> If `$HOME` is read-only (e.g. inside an agent sandbox), `dotnet` / NuGet will try to write `.nuget/`, `.local/`, `.dotnet/`, and `Library/Application Support/Microsoft/DeveloperTools/deviceid` into `HOME` / `DOTNET_CLI_HOME`.
+> - **Never** set `HOME`, `DOTNET_CLI_HOME`, `XDG_DATA_HOME`, or `NUGET_*` to `.` or any path inside the repository. Using a relative path like `.` is especially bad because MSBuild/NuGet resolves it per project directory, spraying `.nuget/NuGet/NuGet.Config` into individual `src/**` folders as well as the repo root.
+> - Always use an **absolute path under `/tmp`** instead (e.g. `HOME=/tmp/openkoqis-dotnet-home DOTNET_CLI_HOME=/tmp/openkoqis-dotnet-home XDG_DATA_HOME=/tmp/openkoqis-dotnet-home/.local/share`), or run unsandboxed when restore/network access is needed.
+> - If a command ever creates `.local/`, `.nuget/`, `.dotnet/`, or `Library/` in the working tree, delete them immediately.
+
 ## Solution
 
 All projects target `net11.0`. See `OpenKoqis.Api.slnx`:
@@ -108,11 +114,19 @@ New modules copy this shape:
   localization catalog (`AddErrorLocalization<TResource>`), and its options. Error factories in any layer carry only
   `Code` and `Metadata` (no inline descriptions) and must have matching `en` (neutral), `ru`, and `kk` entries in the
   module's `.resx` catalog (enforced by the catalog completeness test).
-- `Map{Module}` calls `MapApiV1()` (the `/api/v1` group) and then one `Map{Feature}Endpoints` extension per
-  feature file under `Endpoints/`. Endpoints are `internal static` methods that send a Mediator request and unwrap the
-  `ErrorOr` result with `.ToProblem()` (`Shared.HttpApi.Results`), which produces RFC 9457 problem details with a
-  `code` extension.
-- Request and response records live in `Contracts/`; list endpoints take `PageQuery` and return `PageResponse<T>`.
+- `Map{Module}` calls `MapApiV1()` (or `MapApiVersion(version)` / `MapApiVersions(v1, v2)` for endpoints shared across
+  multiple major versions), which binds `/api/v{version:apiVersion}` to the host's unified `ApiVersionSet` driven by
+  `IApiVersionCatalog` (`ApiVersions.All`). Versioned endpoints and contracts live in version-first folders
+  (`Endpoints/V1/`, `Contracts/V1/`); shared HTTP helpers stay at the `Endpoints/` root, while `Application` and
+  `Domain` remain version-agnostic.
+- API versioning emits `api-supported-versions` and `api-deprecated-versions` headers (plus RFC 9745 `Deprecation`,
+  RFC 8594 `Sunset`, and `Link` headers for deprecated versions), exposes unversioned `GET /api/versions` via
+  `MapApiVersionDiscovery()`, returns localized RFC 9457 problem details (`ApiVersion.Unsupported` /
+  `ApiVersion.Invalid`) for unknown or malformed versions, and serves one OpenAPI document per version
+  (`/openapi/v1.json`, …) in Scalar (`/api/docs`) while excluding legacy unversioned MVC controllers.
+- Endpoints are `internal static` methods that send a Mediator request and unwrap the `ErrorOr` result with
+  `.ToProblem()` (`Shared.HttpApi.Results`), which produces RFC 9457 problem details with a `code` extension.
+- Request and response records live in `Contracts/V{n}/`; list endpoints take `PageQuery` and return `PageResponse<T>`.
 - Every endpoint declares its access with `RequireAccess`/`RequireCaller`, or `AllowAnonymous` explicitly, and
   documents itself with `WithName`, `WithSummary`, `WithDescription`, `Produces` and `ProducesProblem`.
 - The host adds the module in `Program.cs` next to `AddSharedInfrastructure` / `AddSharedHttpApi`, and calls

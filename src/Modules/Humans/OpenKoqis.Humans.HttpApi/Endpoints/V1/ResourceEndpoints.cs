@@ -2,11 +2,11 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using OpenKoqis.Humans.Application.Authorization;
-using OpenKoqis.Humans.HttpApi.Contracts;
+using OpenKoqis.Humans.HttpApi.Contracts.V1;
 using OpenKoqis.Shared.HttpApi.Authorization;
 using OpenKoqis.Shared.Kernel.Access;
 
-namespace OpenKoqis.Humans.HttpApi.Endpoints;
+namespace OpenKoqis.Humans.HttpApi.Endpoints.V1;
 
 internal static class ResourceEndpoints
 {

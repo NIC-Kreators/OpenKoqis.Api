@@ -24,6 +24,18 @@
   <data name="Access.NoPermissions" xml:space="preserve">
     <value>Қолжетімділік кемінде бір рұқсатты қамтуы тиіс.</value>
   </data>
+  <data name="ApiVersion.Ambiguous" xml:space="preserve">
+    <value>Сұранымда бір-біріне қайшы келетін бірнеше API нұсқасы көрсетілген.</value>
+  </data>
+  <data name="ApiVersion.Invalid" xml:space="preserve">
+    <value>«{RequestedVersion}» API нұсқасының пішімі жарамсыз.</value>
+  </data>
+  <data name="ApiVersion.Unspecified" xml:space="preserve">
+    <value>API нұсқасын көрсету қажет.</value>
+  </data>
+  <data name="ApiVersion.Unsupported" xml:space="preserve">
+    <value>«{RequestedVersion}» API нұсқасына қолдау көрсетілмейді.</value>
+  </data>
   <data name="Caller.AccessNotCovered" xml:space="preserve">
     <value>«{Access}» қолжетімділігін беру мүмкін емес: сіздің жеке қолжетімділігіңіз оны қамтымайды.</value>
   </data>

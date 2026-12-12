@@ -24,6 +24,18 @@
   <data name="Access.NoPermissions" xml:space="preserve">
     <value>Access must contain at least one permission.</value>
   </data>
+  <data name="ApiVersion.Ambiguous" xml:space="preserve">
+    <value>Multiple conflicting API versions were specified in the request.</value>
+  </data>
+  <data name="ApiVersion.Invalid" xml:space="preserve">
+    <value>API version '{RequestedVersion}' has an invalid format.</value>
+  </data>
+  <data name="ApiVersion.Unspecified" xml:space="preserve">
+    <value>An API version is required.</value>
+  </data>
+  <data name="ApiVersion.Unsupported" xml:space="preserve">
+    <value>API version '{RequestedVersion}' is not supported.</value>
+  </data>
   <data name="Caller.AccessNotCovered" xml:space="preserve">
     <value>You cannot grant '{Access}': your own access does not cover it.</value>
   </data>

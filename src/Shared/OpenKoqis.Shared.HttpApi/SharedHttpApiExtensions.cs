@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using OpenKoqis.Shared.HttpApi.Authorization;
 using OpenKoqis.Shared.HttpApi.Localization;
 using OpenKoqis.Shared.HttpApi.Resources;
+using OpenKoqis.Shared.HttpApi.Versioning;
 
 namespace OpenKoqis.Shared.HttpApi;
 
@@ -17,14 +18,15 @@ public static class SharedHttpApiExtensions
 {
     /// <summary>
     /// Registers the HTTP context accessor, problem details, strict JSON nullability, authorization, the caller
-    /// authorization handler, request localization, and the shared error catalog.
+    /// authorization handler, request localization, API versioning, and the shared error catalog.
     /// </summary>
     public static IServiceCollection AddSharedHttpApiSettings(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddHttpContextAccessor();
-        services.AddProblemDetails();
+        services.AddProblemDetails(options =>
+            options.CustomizeProblemDetails = ApiVersionProblemDetailsCustomizer.Customize);
         services.ConfigureHttpJsonOptions(options => options.SerializerOptions.RespectNullableAnnotations = true);
         services.AddAuthorization();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IAuthorizationHandler, CallerAuthorizationHandler>());
@@ -40,6 +42,7 @@ public static class SharedHttpApiExtensions
         });
 
         services.AddErrorLocalization<SharedErrors>();
+        services.AddOpenKoqisApiVersioning();
 
         return services;
     }

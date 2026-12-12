@@ -5,12 +5,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using OpenKoqis.Humans.Application.Authorization;
 using OpenKoqis.Humans.Application.Features.Users.Queries;
-using OpenKoqis.Humans.HttpApi.Contracts;
+using OpenKoqis.Humans.HttpApi.Contracts.V1;
 using OpenKoqis.Shared.HttpApi.Authorization;
 using OpenKoqis.Shared.HttpApi.Results;
 using OpenKoqis.Shared.HttpApi.Routing;
 
-namespace OpenKoqis.Humans.HttpApi.Endpoints;
+namespace OpenKoqis.Humans.HttpApi.Endpoints.V1;
 
 internal static class IdentityEndpoints
 {
