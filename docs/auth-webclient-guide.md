@@ -64,3 +64,16 @@ Admins never set passwords (`POST /api/v1/auth/root` and `POST /api/v1/users` re
 5. **Re-authentication ("Confirm it's you" / sudo mode):**
    - Kratos requires a recent authentication (within 15 minutes) to change credentials.
    - If any `/credentials/*` mutation returns **`403 Forbidden`** with **`code: "AuthFlow.ReauthenticationRequired"`**, show a quick re-auth modal (Touch ID via `/sign-in/passkey/*` or password via `/sign-in/password`), then automatically retry the credential change.
+
+---
+
+## 4. SSO-Only / Disabled Methods Deployments
+
+Operators may disable local sign-in methods (`password`, `passkey`, `code`) in `kratos.yml` and rely solely on an external OIDC provider (such as a customer's Keycloak with LDAP behind it).
+
+- **Login screen:** Drive all buttons strictly from `GET /api/v1/auth/methods`. When only a single OIDC provider is enabled (`password: false, passkey: false, emailCode: false`), `recommendedMethod` returns that provider's `id` and local login forms should not be rendered.
+- **Account Security screen:** Gate local credential actions by `GET /api/v1/auth/methods`:
+  - Hide *"Set / Change Password"* when `methods.password === false`.
+  - Hide *"Add Passkey"* when `methods.passkey === false`.
+  - When both are `false`, show only the linked external provider (`oidcProviders`) with a note that sign-in credentials are managed by the organization's identity provider.
+
