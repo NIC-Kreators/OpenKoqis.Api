@@ -505,7 +505,7 @@ internal sealed class KratosAuthFlowProvider(
         var (status, body, _) = await KratosHttpHelpers.SendJsonAsync(
             admin,
             HttpMethod.Get,
-            $"admin/identities/{Uri.EscapeDataString(identityId)}?include_credential=oidc",
+            $"admin/identities/{Uri.EscapeDataString(identityId)}?include_credential=oidc&include_credential=password&include_credential=passkey",
             ct: ct);
 
         if (status == 404)
@@ -517,9 +517,7 @@ internal sealed class KratosAuthFlowProvider(
         var credentials = body["credentials"];
 
         var passwordNode = credentials?["password"];
-        var hasPassword = passwordNode is not null &&
-            (!string.IsNullOrWhiteSpace(passwordNode["config"]?["hashed_password"]?.GetValue<string>()) ||
-             (passwordNode["identifiers"]?.AsArray()?.Count ?? 0) > 0);
+        var hasPassword = !string.IsNullOrWhiteSpace(passwordNode?["config"]?["hashed_password"]?.GetValue<string>());
 
         List<PasskeyInfoDto> passkeys = [];
         foreach (var item in credentials?["passkey"]?["config"]?["credentials"]?.AsArray() ?? [])
@@ -546,7 +544,7 @@ internal sealed class KratosAuthFlowProvider(
         }
 
         var canRemovePassword = hasPassword && (passkeys.Count > 0 || oidcProviders.Count > 0);
-        var canRemovePasskey = passkeys.Count > 1 || hasPassword || oidcProviders.Count > 0;
+        var canRemovePasskey = passkeys.Count > 0 && (passkeys.Count > 1 || hasPassword || oidcProviders.Count > 0);
 
         return new UserCredentialsDto(hasPassword, passkeys, oidcProviders, canRemovePassword, canRemovePasskey);
     }

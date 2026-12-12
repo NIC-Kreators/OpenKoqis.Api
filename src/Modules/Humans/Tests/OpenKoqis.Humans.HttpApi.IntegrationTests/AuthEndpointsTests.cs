@@ -87,8 +87,32 @@ public sealed class AuthEndpointsTests : HumansApiTest
     {
         await using var host = await StartHostAsync();
         var (rootBody, _) = await host.CreateRootAsync();
-        var token = await host.AcceptInviteAndSetPasswordAsync(rootBody["invite"]!, Names.Password);
+        var invite = rootBody["invite"]!;
+
+        // Accept invite without configuring any credentials yet
+        using var acceptResp = await host.CreateClient().PostAsJsonAsync(
+            $"{Api}/auth/invite/accept",
+            new
+            {
+                flowId = invite["flowId"]!.GetValue<string>(),
+                code = invite["code"]!.GetValue<string>(),
+            });
+        await acceptResp.AssertStatusAsync(HttpStatusCode.OK);
+        var token = (await ReadAsync(acceptResp))["sessionToken"]!.GetValue<string>();
         using var client = host.CreateClient(token);
+
+        // 0. Before setting any credentials, hasPassword and removal flags are all false
+        using var initialCredsResp = await client.GetAsync($"{Api}/auth/credentials");
+        await initialCredsResp.AssertStatusAsync(HttpStatusCode.OK);
+        var initialCreds = await ReadAsync(initialCredsResp);
+        await Assert.That(initialCreds["hasPassword"]!.GetValue<bool>()).IsFalse();
+        await Assert.That(initialCreds["passkeys"]!.AsArray().Count).IsEqualTo(0);
+        await Assert.That(initialCreds["canRemovePassword"]!.GetValue<bool>()).IsFalse();
+        await Assert.That(initialCreds["canRemovePasskey"]!.GetValue<bool>()).IsFalse();
+
+        // Configure a password
+        using var setPwResp = await client.PostAsJsonAsync($"{Api}/auth/credentials/password", new { password = Names.Password });
+        await setPwResp.AssertStatusAsync(HttpStatusCode.NoContent);
 
         // 1. Credentials summary reflects password set and no passkeys yet
         using var credsResp = await client.GetAsync($"{Api}/auth/credentials");
@@ -97,6 +121,7 @@ public sealed class AuthEndpointsTests : HumansApiTest
         await Assert.That(creds["hasPassword"]!.GetValue<bool>()).IsTrue();
         await Assert.That(creds["passkeys"]!.AsArray().Count).IsEqualTo(0);
         await Assert.That(creds["canRemovePassword"]!.GetValue<bool>()).IsFalse();
+        await Assert.That(creds["canRemovePasskey"]!.GetValue<bool>()).IsFalse();
 
         // 2. Cannot remove password when it is the only remaining credential
         using var removeLastResp = await client.DeleteAsync($"{Api}/auth/credentials/password");
