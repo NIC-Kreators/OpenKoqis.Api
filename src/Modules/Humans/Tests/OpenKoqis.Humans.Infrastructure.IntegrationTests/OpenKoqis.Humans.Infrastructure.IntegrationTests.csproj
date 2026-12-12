@@ -8,6 +8,7 @@
 
     <ItemGroup>
         <PackageReference Include="AwesomeAssertions" Version="9.6.0" />
+        <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" /> <!-- Transitive reference force updated due to CVE -->
         <PackageReference Include="Microsoft.Extensions.Configuration" Version="11.0.1" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
         <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
