@@ -13,7 +13,34 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Auth.MissingSubject" xml:space="preserve">
-    <value>В токене доступа отсутствует идентификатор субъекта.</value>
+    <value>В сессии отсутствует идентификатор субъекта.</value>
+  </data>
+  <data name="AuthFlow.CannotRemoveLastCredential" xml:space="preserve">
+    <value>Нельзя удалить единственный оставшийся способ входа. Сначала добавьте другой способ.</value>
+  </data>
+  <data name="AuthFlow.CredentialNotFound" xml:space="preserve">
+    <value>Указанный способ входа не найден в этой учётной записи.</value>
+  </data>
+  <data name="AuthFlow.FlowRejected" xml:space="preserve">
+    <value>Провайдер учётных записей отклонил процесс аутентификации: {Reason}</value>
+  </data>
+  <data name="AuthFlow.InvalidCode" xml:space="preserve">
+    <value>Код подтверждения или приглашения неверен или истёк.</value>
+  </data>
+  <data name="AuthFlow.InvalidFlow" xml:space="preserve">
+    <value>Процесс аутентификации неверен или истёк. Начните заново.</value>
+  </data>
+  <data name="AuthFlow.InvalidSession" xml:space="preserve">
+    <value>Сессия недействительна или истекла.</value>
+  </data>
+  <data name="AuthFlow.MethodDisabled" xml:space="preserve">
+    <value>Способ входа «{Method}» отключён.</value>
+  </data>
+  <data name="AuthFlow.OidcStateInvalid" xml:space="preserve">
+    <value>Состояние внешнего входа отсутствует или истекло. Начните заново.</value>
+  </data>
+  <data name="AuthFlow.ReauthenticationRequired" xml:space="preserve">
+    <value>Подтвердите свою личность повторно перед изменением способов входа.</value>
   </data>
   <data name="HumanName.AllSymbolsShouldBeALetter" xml:space="preserve">
     <value>Имя может содержать только буквы, длина каждого слова — от 1 до 16 символов.</value>
@@ -32,9 +59,6 @@
   </data>
   <data name="Identity.InvalidCredentials" xml:space="preserve">
     <value>Неверный логин или пароль.</value>
-  </data>
-  <data name="Identity.InvalidRefreshToken" xml:space="preserve">
-    <value>Токен обновления истёк, отозван или неизвестен.</value>
   </data>
   <data name="Identity.LoginRejected" xml:space="preserve">
     <value>Провайдер учётных записей отклонил логин «{Login}»: {Reason}</value>
@@ -60,9 +84,6 @@
   <data name="Login.InvalidUsername" xml:space="preserve">
     <value>Имя пользователя должно содержать от 3 до 64 символов (латинские буквы, цифры, «.», «_» и «-»), начинаться с буквы и заканчиваться буквой или цифрой.</value>
   </data>
-  <data name="Role.AccessProjectionFailed" xml:space="preserve">
-    <value>Изменение роли «{RoleId}» не удалось применить в провайдере учётных записей, изменения не сохранены. Повторите запрос.</value>
-  </data>
   <data name="Role.AtLeastOneAccessShouldBeDefined" xml:space="preserve">
     <value>Невозможно создать роль без доступа.</value>
   </data>
@@ -83,9 +104,6 @@
   </data>
   <data name="RootSetup.InvalidToken" xml:space="preserve">
     <value>Токен первоначальной настройки отсутствует или неверен.</value>
-  </data>
-  <data name="User.AccessProjectionFailed" xml:space="preserve">
-    <value>Пользователь «{UserId}» сохранён, но его доступ не удалось применить в провайдере учётных записей. Повторите обновление доступа.</value>
   </data>
   <data name="User.AlreadyDeleted" xml:space="preserve">
     <value>Пользователь уже удалён.</value>
@@ -113,9 +131,6 @@
   </data>
   <data name="User.NotFoundByIdentity" xml:space="preserve">
     <value>Активный пользователь, привязанный к учётной записи «{IdentityId}», не найден.</value>
-  </data>
-  <data name="User.PasswordNotAllowedForExistingIdentity" xml:space="preserve">
-    <value>Пароль можно задать только при создании новой учётной записи; для этого логина учётная запись уже существует.</value>
   </data>
   <data name="User.RoleMismatch" xml:space="preserve">
     <value>Назначенная пользователю роль ({UserRole}) не совпадает с запрошенной ролью ({RequestedRole}).</value>

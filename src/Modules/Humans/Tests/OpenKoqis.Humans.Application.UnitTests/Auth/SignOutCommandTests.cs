@@ -8,61 +8,47 @@ namespace OpenKoqis.Humans.Application.UnitTests.Auth;
 
 public class SignOutCommandTests
 {
-    private readonly IIdentityProvider _identityProvider = Substitute.For<IIdentityProvider>();
+    private readonly IAuthFlowProvider _authFlowProvider = Substitute.For<IAuthFlowProvider>();
 
-    private SignOutCommandHandler CreateHandler() => new(_identityProvider);
+    private SignOutCommandHandler CreateHandler() => new(_authFlowProvider);
 
-    /// <summary>
-    /// A refresh token is revoked at the identity provider and sign-out succeeds.
-    /// </summary>
     [Test]
-    public async Task Handle_RefreshToken_RevokesItAndSucceeds()
+    public async Task Handle_SessionCredential_RevokesItAndSucceeds()
     {
-        // Arrange
-        _identityProvider.RevokeTokens("refresh-1", Arg.Any<CancellationToken>()).Returns(Result.Success);
+        _authFlowProvider.SignOut("session-1", Arg.Any<CancellationToken>()).Returns(Result.Success);
 
-        // Act
-        var result = await CreateHandler().Handle(new SignOutCommandRequest { RefreshToken = "refresh-1" }, CancellationToken.None);
+        var result = await CreateHandler().Handle(
+            new SignOutCommandRequest { SessionCredential = "session-1" },
+            CancellationToken.None);
 
-        // Assert
         result.IsError.Should().BeFalse();
-        await _identityProvider.Received(1).RevokeTokens("refresh-1", Arg.Any<CancellationToken>());
+        await _authFlowProvider.Received(1).SignOut("session-1", Arg.Any<CancellationToken>());
     }
 
-    /// <summary>
-    /// A failure of the identity provider while revoking is returned as it is.
-    /// </summary>
     [Test]
     public async Task Handle_ProviderFails_ReturnsProviderError()
     {
-        // Arrange
-        var error = Error.Failure("Identity.Unavailable", "The identity provider is unavailable.");
-        _identityProvider.RevokeTokens(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(error);
+        var error = Error.Failure("AuthFlow.Unavailable");
+        _authFlowProvider.SignOut(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(error);
 
-        // Act
-        var result = await CreateHandler().Handle(new SignOutCommandRequest { RefreshToken = "refresh-1" }, CancellationToken.None);
+        var result = await CreateHandler().Handle(
+            new SignOutCommandRequest { SessionCredential = "session-1" },
+            CancellationToken.None);
 
-        // Assert
         result.IsError.Should().BeTrue();
         result.FirstError.Should().Be(error);
     }
 
-    /// <summary>
-    /// A blank refresh token succeeds without reaching the identity provider.
-    /// </summary>
     [Test]
     [Arguments("")]
     [Arguments("   ")]
-    public async Task Handle_BlankRefreshToken_SucceedsWithoutCallingProvider(string refreshToken)
+    public async Task Handle_BlankSessionCredential_SucceedsWithoutCallingProvider(string sessionCredential)
     {
-        // Arrange
-        var request = new SignOutCommandRequest { RefreshToken = refreshToken };
+        var result = await CreateHandler().Handle(
+            new SignOutCommandRequest { SessionCredential = sessionCredential },
+            CancellationToken.None);
 
-        // Act
-        var result = await CreateHandler().Handle(request, CancellationToken.None);
-
-        // Assert
         result.IsError.Should().BeFalse();
-        await _identityProvider.DidNotReceiveWithAnyArgs().RevokeTokens(default!, default);
+        await _authFlowProvider.DidNotReceiveWithAnyArgs().SignOut(default!, default);
     }
 }

@@ -55,9 +55,6 @@ public sealed class HumansApiHost : IAsyncDisposable
         return new HumansApiHost(app, fixture);
     }
 
-    /// <summary>
-    /// Creates a client of the server, sending <paramref name="bearer"/> as the access token when given.
-    /// </summary>
     public HttpClient CreateClient(string? bearer = null)
     {
         var client = _app.GetTestClient();
@@ -68,9 +65,6 @@ public sealed class HumansApiHost : IAsyncDisposable
         return client;
     }
 
-    /// <summary>
-    /// Creates the root administrator with the setup token and returns the response body and the root's login.
-    /// </summary>
     public async Task<(JsonNode Body, string Login)> CreateRootAsync()
     {
         var login = Names.UniqueLogin();
@@ -80,7 +74,6 @@ public sealed class HumansApiHost : IAsyncDisposable
             setupToken = SetupToken,
             login,
             fullName = "Root Admin",
-            password = Names.Password,
         });
 
         response.EnsureSuccessStatusCode();
@@ -88,11 +81,6 @@ public sealed class HumansApiHost : IAsyncDisposable
         return ((await response.Content.ReadFromJsonAsync<JsonNode>())!, login);
     }
 
-    /// <summary>
-    /// Posts <paramref name="body"/> to the root setup endpoint. The endpoint holds a lock in the Garnet instance the
-    /// whole test session shares, and a request that finds it held fails with a conflict, so the calls of concurrent
-    /// tests are serialized.
-    /// </summary>
     public async Task<HttpResponseMessage> PostRootAsync(object body)
     {
         await RootSetupGate.WaitAsync();
@@ -108,57 +96,49 @@ public sealed class HumansApiHost : IAsyncDisposable
     }
 
     /// <summary>
-    /// Creates the root administrator and returns a client carrying its access token.
+    /// Accepts an invite JSON node ({ flowId, code }) and configures a password, returning the session token.
     /// </summary>
+    public async Task<string> AcceptInviteAndSetPasswordAsync(JsonNode invite, string password)
+    {
+        using var acceptResp = await CreateClient().PostAsJsonAsync(
+            "/api/v1/auth/invite/accept",
+            new
+            {
+                flowId = invite["flowId"]!.GetValue<string>(),
+                code = invite["code"]!.GetValue<string>(),
+            });
+        acceptResp.EnsureSuccessStatusCode();
+
+        var session = (await acceptResp.Content.ReadFromJsonAsync<JsonNode>())!;
+        var token = session["sessionToken"]!.GetValue<string>();
+
+        using var setPwClient = CreateClient(token);
+        using var setPwResp = await setPwClient.PostAsJsonAsync("/api/v1/auth/credentials/password", new { password });
+        setPwResp.EnsureSuccessStatusCode();
+
+        return token;
+    }
+
     public async Task<HttpClient> CreateRootClientAsync()
     {
         var (body, _) = await CreateRootAsync();
-        return CreateClient(body["tokens"]!["accessToken"]!.GetValue<string>());
+        var token = await AcceptInviteAndSetPasswordAsync(body["invite"]!, Names.Password);
+        return CreateClient(token);
     }
 
-    /// <summary>
-    /// Signs <paramref name="login"/> in and returns the token pair.
-    /// </summary>
     public async Task<JsonNode> SignInAsync(string login, string password)
     {
-        using var response = await CreateClient().PostAsJsonAsync("/api/v1/auth/sign-in", new { login, password });
-
+        using var response = await CreateClient().PostAsJsonAsync("/api/v1/auth/sign-in/password", new { login, password });
         response.EnsureSuccessStatusCode();
 
         return (await response.Content.ReadFromJsonAsync<JsonNode>())!;
     }
 
-    /// <summary>
-    /// Signs <paramref name="login"/> in and returns a client carrying its access token.
-    /// </summary>
     public async Task<HttpClient> CreateSignedInClientAsync(string login, string password)
-        => CreateClient((await SignInAsync(login, password))["accessToken"]!.GetValue<string>());
+        => CreateClient((await SignInAsync(login, password))["sessionToken"]!.GetValue<string>());
 
-    /// <summary>
-    /// Obtains an access token straight from Keycloak's token endpoint for any realm user, including those
-    /// OpenKoqis does not know.
-    /// </summary>
-    public async Task<string> GetKeycloakAccessTokenAsync(string username, string password)
-    {
-        var options = _fixture.KeycloakOptions;
-
-        using var http = new HttpClient();
-        using var response = await http.PostAsync(
-            new Uri(options.BaseUrl, $"realms/{options.Realm}/protocol/openid-connect/token"),
-            new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["grant_type"] = "password",
-                ["client_id"] = options.ClientId,
-                ["client_secret"] = options.ClientSecret,
-                ["username"] = username,
-                ["password"] = password,
-            }));
-
-        response.EnsureSuccessStatusCode();
-
-        var token = await response.Content.ReadFromJsonAsync<JsonNode>();
-        return token!["access_token"]!.GetValue<string>();
-    }
+    public Task<string> GetKratosSessionTokenAsync(string login, string password)
+        => _fixture.KratosAdmin.SignInWithPasswordAsync(login, password);
 
     public async ValueTask DisposeAsync()
     {

@@ -11,11 +11,6 @@ namespace OpenKoqis.Humans.HttpApi.IntegrationTests;
 public abstract class HumansApiTest
 {
     protected const string Api = "/api/v1";
-
-    /// <summary>
-    /// The dedicated access given to users that need one only because creating a user requires at least one; it
-    /// grants none of what the tests probe.
-    /// </summary>
     protected const string FillerAccess = "identity:read";
 
     [ClassDataSource<HumansInfrastructureFixture>(Shared = SharedType.PerTestSession)]
@@ -36,23 +31,29 @@ public abstract class HumansApiTest
     protected static Task<JsonNode> CreateRoleAsync(HttpClient root, params string[] accesses)
         => PostAsync(root, "/roles", new { name = Names.UniqueRoleName(), accesses }, HttpStatusCode.Created);
 
-    protected static Task<JsonNode> CreateUserAsync(
+    protected static async Task<JsonNode> CreateUserResponseAsync(
         HttpClient client,
         string login,
         string[]? dedicatedAccess = null,
         Guid? roleId = null)
-        => PostAsync(
+        => await PostAsync(
             client,
             "/users",
             new
             {
                 login,
                 fullName = "Ivan Ivanov",
-                password = Names.Password,
                 email = (string?)null,
                 phoneNumber = (string?)null,
                 roleId,
                 dedicatedAccess = dedicatedAccess ?? [FillerAccess],
             },
             HttpStatusCode.Created);
+
+    protected static async Task<JsonNode> CreateUserAsync(
+        HttpClient client,
+        string login,
+        string[]? dedicatedAccess = null,
+        Guid? roleId = null)
+        => (await CreateUserResponseAsync(client, login, dedicatedAccess, roleId))["user"]!;
 }

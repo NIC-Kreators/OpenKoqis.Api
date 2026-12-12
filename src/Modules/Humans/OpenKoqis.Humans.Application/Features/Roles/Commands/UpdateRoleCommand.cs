@@ -1,10 +1,8 @@
 using ErrorOr;
 using Mediator;
-using Microsoft.Extensions.Logging;
 using OpenKoqis.Humans.Application.Dto;
 using OpenKoqis.Humans.Application.Features.Roles.Errors;
 using OpenKoqis.Humans.Application.Persistence;
-using OpenKoqis.Humans.Application.Services;
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Roles.Errors;
 using OpenKoqis.Shared.Application.Security;
@@ -35,17 +33,11 @@ public record UpdateRoleCommandResponse
 
 /// <summary>
 /// Renames a role and replaces its accesses. Every access must be covered by the actor, otherwise
-/// <see cref="CallerErrors.AccessNotCovered"/> is returned for each one that is not, before any port is called. The new
-/// accesses are pushed through <see cref="IAccessProjection"/> before the role is saved; when the projection fails,
-/// nothing is saved and <see cref="RoleFeatureErrors.AccessProjectionFailed"/> is returned. When the save fails, for
-/// example with <see cref="RoleErrors.NameAlreadyExists"/>, the previous accesses are projected again; a failure of
-/// that restoration is logged and does not replace the original outcome.
+/// <see cref="CallerErrors.AccessNotCovered"/> is returned for each one that is not, before any port is called.
 /// </summary>
 public class UpdateRoleCommandHandler(
     IHumansUnitOfWork unitOfWork,
-    IRoleRepository roleRepository,
-    IAccessProjection accessProjection,
-    ILogger<UpdateRoleCommandHandler> logger) : ICommandHandler<UpdateRoleCommandRequest, ErrorOr<UpdateRoleCommandResponse>>
+    IRoleRepository roleRepository) : ICommandHandler<UpdateRoleCommandRequest, ErrorOr<UpdateRoleCommandResponse>>
 {
     public async ValueTask<ErrorOr<UpdateRoleCommandResponse>> Handle(UpdateRoleCommandRequest request, CancellationToken cancellationToken)
     {
@@ -73,8 +65,6 @@ public class UpdateRoleCommandHandler(
         if (role is null)
             return RoleFeatureErrors.NotFound(request.Id);
 
-        var previousAccesses = role.Accesses.ToList();
-
         List<Error> updateErrors = [];
 
         var renamed = role.Rename(request.Name);
@@ -90,85 +80,11 @@ public class UpdateRoleCommandHandler(
         if (updateErrors.Count is not 0)
             return updateErrors;
 
-        if (!await TryProjectRoleAsync(role, cancellationToken))
-            return RoleFeatureErrors.AccessProjectionFailed(role.Id);
+        var saved = await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        var isCommitted = false;
+        if (saved.IsError)
+            return saved.Errors;
 
-        try
-        {
-            var saved = await unitOfWork.SaveChangesAsync(cancellationToken);
-
-            if (saved.IsError)
-                return saved.Errors;
-
-            isCommitted = true;
-
-            return new UpdateRoleCommandResponse { Role = RoleDto.FromRole(role) };
-        }
-        finally
-        {
-            if (!isCommitted)
-                await RestoreProjectionAsync(role, previousAccesses);
-        }
-    }
-
-    private async Task<bool> TryProjectRoleAsync(Role role, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var projected = await accessProjection.RoleChanged(role, cancellationToken);
-
-            if (!projected.IsError)
-                return true;
-
-            logger.LogError(
-                "Projecting role {RoleId} failed; the role was not saved. Errors: {Errors}",
-                role.Id,
-                projected.Errors);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Projecting role {RoleId} threw; the role was not saved", role.Id);
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// Projects the previous accesses of a role whose update was not saved. Uses <see cref="CancellationToken.None"/>
-    /// so it completes even when the request was cancelled, and never throws, so it cannot replace the original failure.
-    /// </summary>
-    private async Task RestoreProjectionAsync(Role role, IReadOnlyList<Access> previousAccesses)
-    {
-        try
-        {
-            var reverted = role.ReplaceAccesses(previousAccesses);
-
-            if (reverted.IsError)
-            {
-                logger.LogError(
-                    "Failed to revert the accesses of role {RoleId} after its update was not saved; the new accesses stay in the identity provider. Errors: {Errors}",
-                    role.Id,
-                    reverted.Errors);
-
-                return;
-            }
-
-            var restored = await accessProjection.RoleChanged(role, CancellationToken.None);
-
-            if (restored.IsError)
-                logger.LogError(
-                    "Failed to restore the projection of role {RoleId} after its update was not saved; the new accesses stay in the identity provider. Errors: {Errors}",
-                    role.Id,
-                    restored.Errors);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(
-                ex,
-                "Failed to restore the projection of role {RoleId} after its update was not saved; the new accesses stay in the identity provider",
-                role.Id);
-        }
+        return new UpdateRoleCommandResponse { Role = RoleDto.FromRole(role) };
     }
 }

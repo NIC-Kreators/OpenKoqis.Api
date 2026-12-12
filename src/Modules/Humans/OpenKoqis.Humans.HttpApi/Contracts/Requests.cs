@@ -1,13 +1,12 @@
+using System.Text.Json;
+
 namespace OpenKoqis.Humans.HttpApi.Contracts;
 
 /// <summary>
-/// Creates the root administrator.
+/// Creates the root administrator without handling credentials; returns a one-time invite so the root
+/// administrator can register their own passkey, password, or external provider.
 /// </summary>
-/// <param name="SetupToken">The root setup token proving the caller may create the root administrator.</param>
-/// <param name="Login">The login of the root administrator.</param>
-/// <param name="FullName">The full name of the root administrator.</param>
-/// <param name="Password">The initial password.</param>
-public sealed record CreateRootAdminRequest(string SetupToken, string Login, string FullName, string Password);
+public sealed record CreateRootAdminRequest(string SetupToken, string Login, string FullName, string? Email = null);
 
 /// <summary>
 /// Signs a user in with a login and password.
@@ -15,31 +14,46 @@ public sealed record CreateRootAdminRequest(string SetupToken, string Login, str
 public sealed record SignInRequest(string Login, string Password);
 
 /// <summary>
-/// Exchanges a refresh token for a new token pair.
+/// Completes a passwordless passkey sign-in flow with the WebAuthn assertion returned by the client.
 /// </summary>
-public sealed record RefreshTokensRequest(string RefreshToken);
+public sealed record FinishPasskeySignInRequest(string FlowId, JsonElement Credential);
 
 /// <summary>
-/// Ends the session a refresh token belongs to.
+/// Starts an email one-time code sign-in flow.
 /// </summary>
-public sealed record SignOutRequest(string RefreshToken);
+public sealed record StartEmailCodeSignInRequest(string Login);
 
 /// <summary>
-/// Creates a user.
+/// Completes an email one-time code sign-in flow.
 /// </summary>
-/// <param name="Login">The login of the new user.</param>
-/// <param name="FullName">The full name of the new user.</param>
-/// <param name="Password">The initial password.</param>
-/// <param name="Email">The e-mail address.</param>
-/// <param name="PhoneNumber">The phone number.</param>
-/// <param name="RoleId">The role to assign.</param>
-/// <param name="DedicatedAccess">
-/// Accesses granted directly, written as <c>resource:permission,permission</c>; <c>null</c> means none.
-/// </param>
+public sealed record FinishEmailCodeSignInRequest(string FlowId, string Login, string Code);
+
+/// <summary>
+/// Signs in with a native mobile OIDC ID token (e.g. Google or Apple).
+/// </summary>
+public sealed record OidcIdTokenSignInRequest(string IdToken, string? Nonce = null);
+
+/// <summary>
+/// Accepts a one-time invite (recovery flow and code) to open a privileged session for credential setup.
+/// </summary>
+public sealed record AcceptInviteRequest(string FlowId, string Code);
+
+/// <summary>
+/// Sets or changes the signed-in user's password.
+/// </summary>
+public sealed record SetPasswordRequest(string Password);
+
+/// <summary>
+/// Completes passkey registration for the signed-in user.
+/// </summary>
+public sealed record FinishPasskeyRegistrationRequest(string FlowId, JsonElement Credential);
+
+/// <summary>
+/// Creates a user without handling credentials.
+/// </summary>
 public sealed record CreateUserRequest(
     string Login,
     string FullName,
-    string? Password,
     string? Email,
     string? PhoneNumber,
     Guid? RoleId,
@@ -53,22 +67,14 @@ public sealed record UpdateUserProfileRequest(string FullName, string? Email, st
 /// <summary>
 /// Replaces a user's role and dedicated access.
 /// </summary>
-/// <param name="RoleId">The role to assign; <c>null</c> removes the role.</param>
-/// <param name="DedicatedAccess">
-/// Accesses granted directly, written as <c>resource:permission,permission</c>; <c>null</c> means none.
-/// </param>
 public sealed record UpdateUserAccessRequest(Guid? RoleId, IReadOnlyList<string>? DedicatedAccess);
 
 /// <summary>
 /// Creates a role.
 /// </summary>
-/// <param name="Name">The role name.</param>
-/// <param name="Accesses">Accesses the role bundles, written as <c>resource:permission,permission</c>.</param>
 public sealed record CreateRoleRequest(string Name, IReadOnlyList<string> Accesses);
 
 /// <summary>
 /// Renames a role and replaces the accesses it bundles.
 /// </summary>
-/// <param name="Name">The role name.</param>
-/// <param name="Accesses">Accesses the role bundles, written as <c>resource:permission,permission</c>.</param>
 public sealed record UpdateRoleRequest(string Name, IReadOnlyList<string> Accesses);

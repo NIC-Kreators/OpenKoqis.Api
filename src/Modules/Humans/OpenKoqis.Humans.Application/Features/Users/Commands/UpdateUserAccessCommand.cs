@@ -1,14 +1,11 @@
 using ErrorOr;
 using Mediator;
-using Microsoft.Extensions.Logging;
 using OpenKoqis.Humans.Application.Dto;
 using OpenKoqis.Humans.Application.Features.Roles;
 using OpenKoqis.Humans.Application.Features.Roles.Errors;
 using OpenKoqis.Humans.Application.Features.Users.Errors;
 using OpenKoqis.Humans.Application.Persistence;
-using OpenKoqis.Humans.Application.Services;
 using OpenKoqis.Humans.Domain.Roles;
-using OpenKoqis.Humans.Domain.Users;
 using OpenKoqis.Humans.Domain.Users.Errors;
 using OpenKoqis.Shared.Application.Security;
 using OpenKoqis.Shared.Kernel.Access;
@@ -41,9 +38,7 @@ public record UpdateUserAccessCommandResponse
 }
 
 /// <summary>
-/// Replaces the role and dedicated access of a user, saves them, then pushes them through
-/// <see cref="IAccessProjection"/>. Idempotent: repeating a request re-projects the same access, which is how a
-/// failed projection is recovered. The actor cannot change their own access
+/// Replaces the role and dedicated access of a user and saves them. The actor cannot change their own access
 /// (<see cref="UserFeatureErrors.CannotChangeOwnAccess"/>), and may only hand out accesses their own access covers:
 /// every uncovered dedicated access or access of the role is returned as
 /// <see cref="CallerErrors.AccessNotCovered(Access)"/> before the user is changed.
@@ -51,9 +46,7 @@ public record UpdateUserAccessCommandResponse
 public class UpdateUserAccessCommandHandler(
     IHumansUnitOfWork unitOfWork,
     IUserRepository userRepository,
-    IRoleRepository roleRepository,
-    IAccessProjection accessProjection,
-    ILogger<UpdateUserAccessCommandHandler> logger) : ICommandHandler<UpdateUserAccessCommandRequest, ErrorOr<UpdateUserAccessCommandResponse>>
+    IRoleRepository roleRepository) : ICommandHandler<UpdateUserAccessCommandRequest, ErrorOr<UpdateUserAccessCommandResponse>>
 {
     public async ValueTask<ErrorOr<UpdateUserAccessCommandResponse>> Handle(UpdateUserAccessCommandRequest request, CancellationToken cancellationToken)
     {
@@ -122,33 +115,9 @@ public class UpdateUserAccessCommandHandler(
         if (saved.IsError)
             return saved.Errors;
 
-        if (!await TryProjectAsync(user, role, cancellationToken))
-            return UserFeatureErrors.AccessProjectionFailed(user.Id);
-
         return new UpdateUserAccessCommandResponse { User = UserDto.FromUser(user, role) };
     }
 
     private static List<Error> UncoveredBy(Caller actor, IEnumerable<Access> accesses)
         => [.. accesses.Where(a => !actor.Covers(a)).Select(CallerErrors.AccessNotCovered)];
-
-    private async Task<bool> TryProjectAsync(User user, Role? role, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var projected = await accessProjection.UserAccessChanged(user, role, cancellationToken);
-
-            if (!projected.IsError)
-                return true;
-
-            logger.LogError(
-                "Failed to project the access of user {UserId}; repeating the request projects it again. Errors: {Errors}",
-                user.Id, projected.Errors);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to project the access of user {UserId}; repeating the request projects it again", user.Id);
-        }
-
-        return false;
-    }
 }

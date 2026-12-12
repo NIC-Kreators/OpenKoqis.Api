@@ -5,7 +5,6 @@ using Microsoft.Extensions.Options;
 using OpenKoqis.Humans.Application.Dto;
 using OpenKoqis.Humans.Application.Features.Roles;
 using OpenKoqis.Humans.Application.Features.Roles.Errors;
-using OpenKoqis.Humans.Application.Features.Users.Errors;
 using OpenKoqis.Humans.Application.Persistence;
 using OpenKoqis.Humans.Application.Services;
 using OpenKoqis.Humans.Application.Services.Errors;
@@ -22,14 +21,6 @@ public class CreateUserCommandRequest : ICommand<ErrorOr<CreateUserCommandRespon
 {
     public required string Login { get; init; }
     public required string FullName { get; init; }
-
-    /// <summary>
-    /// Password of the identity to create or enable. Required and non-blank when no identity with
-    /// <see cref="Login"/> exists or the existing one is disabled; must be <c>null</c> when the existing one is
-    /// enabled — any string, a blank one included, is rejected then.
-    /// </summary>
-    public string? Password { get; init; }
-
     public string? Email { get; init; }
     public string? PhoneNumber { get; init; }
     public RoleId? RoleId { get; init; }
@@ -48,25 +39,25 @@ public class CreateUserCommandRequest : ICommand<ErrorOr<CreateUserCommandRespon
 public record CreateUserCommandResponse
 {
     public required UserDto User { get; init; }
+    public InviteDto? Invite { get; init; }
 }
 
 /// <summary>
 /// Creates a regular user linked to the identity with the given login. When no such identity exists and
-/// <see cref="HumansOptions.IsIdentityCreationAllowed"/> is set, the identity is created first; if the user is then
-/// not saved, that identity is deleted again unless a persisted user is linked to it. An existing identity that is
-/// disabled is given the request's password and enabled when <see cref="HumansOptions.IsIdentityCreationAllowed"/>
-/// is set, and fails with <see cref="IdentityErrors.Disabled(Login)"/> otherwise; if the user is then not saved, the
-/// identity is disabled again and never deleted. After the user is saved, its access is pushed through
-/// <see cref="IAccessProjection"/>. The actor may only hand out accesses their own access covers: every uncovered
-/// dedicated access or access of the role is returned as <see cref="CallerErrors.AccessNotCovered(Access)"/> before
-/// the identity provider is called.
+/// <see cref="HumansOptions.IsIdentityCreationAllowed"/> is set, a credential-less identity is created first and
+/// issued a one-time invite after the user is saved; if the user is not saved, that identity is deleted again unless
+/// a persisted user is linked to it. An existing identity that is disabled is enabled when
+/// <see cref="HumansOptions.IsIdentityCreationAllowed"/> is set, and fails with
+/// <see cref="IdentityErrors.Disabled(Login)"/> otherwise; if the user is then not saved, the identity is disabled
+/// again and never deleted. The actor may only hand out accesses their own access covers: every uncovered dedicated
+/// access or access of the role is returned as <see cref="CallerErrors.AccessNotCovered(Access)"/> before the
+/// identity provider is called.
 /// </summary>
 public class CreateUserCommandHandler(
     IHumansUnitOfWork unitOfWork,
     IUserRepository userRepository,
     IRoleRepository roleRepository,
     IIdentityProvider identityProvider,
-    IAccessProjection accessProjection,
     IOptionsMonitor<HumansOptions> options,
     ILogger<CreateUserCommandHandler> logger) : ICommandHandler<CreateUserCommandRequest, ErrorOr<CreateUserCommandResponse>>
 {
@@ -102,6 +93,7 @@ public class CreateUserCommandHandler(
             return uncovered;
 
         var login = parsedLogin.Value;
+        var email = parsedEmail?.Value ?? login as Email;
 
         Role? role = null;
 
@@ -131,10 +123,7 @@ public class CreateUserCommandHandler(
                 if (!options.CurrentValue.IsIdentityCreationAllowed)
                     return IdentityErrors.NotFound(login);
 
-                if (string.IsNullOrWhiteSpace(request.Password))
-                    return IdentityErrors.EmptyPassword;
-
-                var created = await identityProvider.Create(login, request.Password, cancellationToken);
+                var created = await identityProvider.Create(login, email, cancellationToken);
 
                 if (created.IsError)
                     return created.Errors;
@@ -146,23 +135,10 @@ public class CreateUserCommandHandler(
                 if (await userRepository.IsIdentityLinked(identity.Id, cancellationToken))
                     return UserErrors.IdentityAlreadyLinked(identity.Id);
 
-                if (identity.IsEnabled)
-                {
-                    if (request.Password is not null)
-                        return UserFeatureErrors.PasswordNotAllowedForExistingIdentity;
-                }
-                else
+                if (!identity.IsEnabled)
                 {
                     if (!options.CurrentValue.IsIdentityCreationAllowed)
                         return IdentityErrors.Disabled(login);
-
-                    if (string.IsNullOrWhiteSpace(request.Password))
-                        return IdentityErrors.EmptyPassword;
-
-                    var passwordSet = await identityProvider.SetPassword(identity.Id, request.Password, cancellationToken);
-
-                    if (passwordSet.IsError)
-                        return passwordSet.Errors;
 
                     var enabled = await identityProvider.SetEnabled(identity.Id, true, cancellationToken);
 
@@ -196,10 +172,21 @@ public class CreateUserCommandHandler(
 
             isCommitted = true;
 
-            if (!await TryProjectAccessAsync(user.Value, role, cancellationToken))
-                return UserFeatureErrors.AccessProjectionFailed(user.Value.Id);
+            InviteDto? invite = null;
+            if (createdIdentity is not null || enabledIdentityId is not null)
+            {
+                var inviteResult = await identityProvider.CreateInvite(identity.Id, cancellationToken);
+                if (inviteResult.IsError)
+                    return inviteResult.Errors;
 
-            return new CreateUserCommandResponse { User = UserDto.FromUser(user.Value, role) };
+                invite = inviteResult.Value;
+            }
+
+            return new CreateUserCommandResponse
+            {
+                User = UserDto.FromUser(user.Value, role),
+                Invite = invite,
+            };
         }
         finally
         {
@@ -215,12 +202,6 @@ public class CreateUserCommandHandler(
     private static List<Error> UncoveredBy(Caller actor, IEnumerable<Access> accesses)
         => [.. accesses.Where(a => !actor.Covers(a)).Select(CallerErrors.AccessNotCovered)];
 
-    /// <summary>
-    /// Disables the identity again after a creation that was not saved, unless a persisted user is linked to it: the
-    /// save may have committed before failing, or a concurrent run may have linked its user to the same identity, and
-    /// disabling it then would leave a user that cannot sign in. Uses <see cref="CancellationToken.None"/> so it
-    /// completes even when the request was cancelled, and never throws, so it cannot replace the original failure.
-    /// </summary>
     private async Task DisableUnlessLinkedAsync(string identityId)
     {
         try
@@ -249,27 +230,5 @@ public class CreateUserCommandHandler(
                 "Failed to disable identity {IdentityId} again after user creation failed; it stays enabled in the identity provider",
                 identityId);
         }
-    }
-
-    private async Task<bool> TryProjectAccessAsync(User user, Role? role, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var projected = await accessProjection.UserAccessChanged(user, role, cancellationToken);
-
-            if (!projected.IsError)
-                return true;
-
-            logger.LogError(
-                "User {UserId} was saved, but projecting its access failed. Errors: {Errors}",
-                user.Id,
-                projected.Errors);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "User {UserId} was saved, but projecting its access threw", user.Id);
-        }
-
-        return false;
     }
 }

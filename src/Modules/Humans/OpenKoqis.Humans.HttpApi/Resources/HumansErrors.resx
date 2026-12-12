@@ -13,7 +13,34 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Auth.MissingSubject" xml:space="preserve">
-    <value>The access token has no subject claim.</value>
+    <value>The session has no subject claim.</value>
+  </data>
+  <data name="AuthFlow.CannotRemoveLastCredential" xml:space="preserve">
+    <value>You cannot remove your only remaining sign-in method. Add another method first.</value>
+  </data>
+  <data name="AuthFlow.CredentialNotFound" xml:space="preserve">
+    <value>The requested sign-in credential was not found on this account.</value>
+  </data>
+  <data name="AuthFlow.FlowRejected" xml:space="preserve">
+    <value>The identity provider rejected the authentication flow: {Reason}</value>
+  </data>
+  <data name="AuthFlow.InvalidCode" xml:space="preserve">
+    <value>The verification or invite code is invalid or expired.</value>
+  </data>
+  <data name="AuthFlow.InvalidFlow" xml:space="preserve">
+    <value>The authentication flow is invalid or has expired. Start again.</value>
+  </data>
+  <data name="AuthFlow.InvalidSession" xml:space="preserve">
+    <value>The session is invalid or has expired.</value>
+  </data>
+  <data name="AuthFlow.MethodDisabled" xml:space="preserve">
+    <value>The sign-in method '{Method}' is not enabled.</value>
+  </data>
+  <data name="AuthFlow.OidcStateInvalid" xml:space="preserve">
+    <value>The external sign-in state is missing or expired. Start again.</value>
+  </data>
+  <data name="AuthFlow.ReauthenticationRequired" xml:space="preserve">
+    <value>Please confirm your identity again before changing sign-in credentials.</value>
   </data>
   <data name="HumanName.AllSymbolsShouldBeALetter" xml:space="preserve">
     <value>Full name may contain only letters, with each word between 1 and 16 characters long.</value>
@@ -32,9 +59,6 @@
   </data>
   <data name="Identity.InvalidCredentials" xml:space="preserve">
     <value>The login or password is incorrect.</value>
-  </data>
-  <data name="Identity.InvalidRefreshToken" xml:space="preserve">
-    <value>The refresh token is expired, revoked or unknown.</value>
   </data>
   <data name="Identity.LoginRejected" xml:space="preserve">
     <value>The identity provider rejected the login '{Login}': {Reason}</value>
@@ -60,9 +84,6 @@
   <data name="Login.InvalidUsername" xml:space="preserve">
     <value>Username should be between 3 and 64 symbols of latin letters, digits, '.', '_' and '-', start with a letter and end with a letter or digit.</value>
   </data>
-  <data name="Role.AccessProjectionFailed" xml:space="preserve">
-    <value>The change of role '{RoleId}' was not applied to the identity provider and nothing was saved. Repeat the request.</value>
-  </data>
   <data name="Role.AtLeastOneAccessShouldBeDefined" xml:space="preserve">
     <value>You cannot create a role without any access.</value>
   </data>
@@ -83,9 +104,6 @@
   </data>
   <data name="RootSetup.InvalidToken" xml:space="preserve">
     <value>The root setup token is missing or incorrect.</value>
-  </data>
-  <data name="User.AccessProjectionFailed" xml:space="preserve">
-    <value>User '{UserId}' was saved, but its access was not applied to the identity provider. Repeat the access update to apply it.</value>
   </data>
   <data name="User.AlreadyDeleted" xml:space="preserve">
     <value>The user is already deleted.</value>
@@ -113,9 +131,6 @@
   </data>
   <data name="User.NotFoundByIdentity" xml:space="preserve">
     <value>No active user is linked to identity '{IdentityId}'.</value>
-  </data>
-  <data name="User.PasswordNotAllowedForExistingIdentity" xml:space="preserve">
-    <value>A password can only be set when a new identity is created; this login already has one.</value>
   </data>
   <data name="User.RoleMismatch" xml:space="preserve">
     <value>Role assigned to the user ({UserRole}) does not match the requested role ({RequestedRole}).</value>

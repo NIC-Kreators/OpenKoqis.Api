@@ -8,7 +8,6 @@ using OpenKoqis.Humans.Application.Persistence;
 using OpenKoqis.Humans.Application.Services;
 using OpenKoqis.Humans.Application.Services.Errors;
 using OpenKoqis.Humans.Domain.Roles;
-using OpenKoqis.Humans.Domain.Users;
 using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Application.Features.Users.Commands;
@@ -24,16 +23,15 @@ public record RestoreUserCommandResponse
 }
 
 /// <summary>
-/// Brings back a soft-deleted user: enables its identity again when it is disabled, saves the user, then pushes its
-/// access through <see cref="IAccessProjection"/>. A role deleted while the user was deleted is unassigned. If the
-/// user is not saved, an identity enabled by this call is disabled again.
+/// Brings back a soft-deleted user: enables its identity again when it is disabled and saves the user.
+/// A role deleted while the user was deleted is unassigned. If the user is not saved, an identity enabled by this
+/// call is disabled again.
 /// </summary>
 public class RestoreUserCommandHandler(
     IHumansUnitOfWork unitOfWork,
     IUserRepository userRepository,
     IRoleRepository roleRepository,
     IIdentityProvider identityProvider,
-    IAccessProjection accessProjection,
     ILogger<RestoreUserCommandHandler> logger) : ICommandHandler<RestoreUserCommandRequest, ErrorOr<RestoreUserCommandResponse>>
 {
     public async ValueTask<ErrorOr<RestoreUserCommandResponse>> Handle(RestoreUserCommandRequest request, CancellationToken cancellationToken)
@@ -96,16 +94,9 @@ public class RestoreUserCommandHandler(
                 await DisableIdentityAsync(user.IdentityId);
         }
 
-        if (!await TryProjectAsync(user, role, cancellationToken))
-            return UserFeatureErrors.AccessProjectionFailed(user.Id);
-
         return new RestoreUserCommandResponse { User = UserDto.FromUser(user, role) };
     }
 
-    /// <summary>
-    /// Disables the identity again after a restore that was not saved. Uses <see cref="CancellationToken.None"/> so it
-    /// completes even when the request was cancelled, and never throws, so it cannot replace the original failure.
-    /// </summary>
     private async Task DisableIdentityAsync(string identityId)
     {
         try
@@ -125,27 +116,5 @@ public class RestoreUserCommandHandler(
                 "Failed to disable identity {IdentityId} again after user restoration failed; it stays enabled in the identity provider",
                 identityId);
         }
-    }
-
-    private async Task<bool> TryProjectAsync(User user, Role? role, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var projected = await accessProjection.UserAccessChanged(user, role, cancellationToken);
-
-            if (!projected.IsError)
-                return true;
-
-            logger.LogError(
-                "User {UserId} was restored, but projecting its access failed. Errors: {Errors}",
-                user.Id,
-                projected.Errors);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "User {UserId} was restored, but projecting its access threw", user.Id);
-        }
-
-        return false;
     }
 }

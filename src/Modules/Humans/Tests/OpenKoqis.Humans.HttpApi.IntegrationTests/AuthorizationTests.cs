@@ -12,7 +12,8 @@ public sealed class AuthorizationTests : HumansApiTest
 
         var role = await CreateRoleAsync(root, "user:read");
         var login = Names.UniqueLogin();
-        await CreateUserAsync(root, login, roleId: role["id"]!.GetValue<Guid>());
+        var created = await CreateUserResponseAsync(root, login, roleId: role["id"]!.GetValue<Guid>());
+        await host.AcceptInviteAndSetPasswordAsync(created["invite"]!, Names.Password);
 
         using var client = await host.CreateSignedInClientAsync(login, Names.Password);
 
@@ -26,7 +27,7 @@ public sealed class AuthorizationTests : HumansApiTest
         {
             login = Names.UniqueLogin(),
             fullName = "Ivan Ivanov",
-            password = Names.Password,
+            dedicatedAccess = new[] { "user:read" },
         });
         await create.AssertStatusAsync(HttpStatusCode.Forbidden);
     }
@@ -38,7 +39,8 @@ public sealed class AuthorizationTests : HumansApiTest
         using var root = await host.CreateRootClientAsync();
 
         var login = Names.UniqueLogin();
-        await CreateUserAsync(root, login, dedicatedAccess: ["user:create,grant", "user:read"]);
+        var created = await CreateUserResponseAsync(root, login, dedicatedAccess: ["user:create,grant", "user:read"]);
+        await host.AcceptInviteAndSetPasswordAsync(created["invite"]!, Names.Password);
 
         using var client = await host.CreateSignedInClientAsync(login, Names.Password);
 
@@ -46,7 +48,6 @@ public sealed class AuthorizationTests : HumansApiTest
         {
             login = Names.UniqueLogin(),
             fullName = "Ivan Ivanov",
-            password = Names.Password,
             dedicatedAccess = new[] { "*:*" },
         });
         await escalation.AssertProblemAsync(HttpStatusCode.Forbidden, "Caller.AccessNotCovered");
@@ -55,7 +56,6 @@ public sealed class AuthorizationTests : HumansApiTest
         {
             login = Names.UniqueLogin(),
             fullName = "Ivan Ivanov",
-            password = Names.Password,
             dedicatedAccess = new[] { "user:read" },
         });
         await covered.AssertStatusAsync(HttpStatusCode.Created);
