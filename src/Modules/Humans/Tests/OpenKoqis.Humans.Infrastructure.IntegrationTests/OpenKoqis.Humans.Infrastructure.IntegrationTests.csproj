@@ -16,7 +16,7 @@
         <PackageReference Include="Testcontainers" Version="4.17.0" />
         <PackageReference Include="Testcontainers.Keycloak" Version="4.17.0" />
         <PackageReference Include="Testcontainers.PostgreSql" Version="4.17.0" />
-        <PackageReference Include="TUnit" Version="1.91.0" />
+        <PackageReference Include="TUnit" Version="1.92.1" />
     </ItemGroup>
 
     <ItemGroup>

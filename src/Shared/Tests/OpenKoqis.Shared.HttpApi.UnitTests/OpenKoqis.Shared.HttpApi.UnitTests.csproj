@@ -15,7 +15,7 @@
         <PackageReference Include="AwesomeAssertions" Version="9.6.0" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
         <PackageReference Include="NSubstitute" Version="6.2.0" />
-        <PackageReference Include="TUnit" Version="1.91.0" />
+        <PackageReference Include="TUnit" Version="1.92.1" />
     </ItemGroup>
 
     <ItemGroup>
