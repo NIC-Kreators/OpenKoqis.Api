@@ -1,14 +1,68 @@
+using System.Text.Json;
 using OpenKoqis.Humans.Application.Dto;
 using OpenKoqis.Shared.Kernel.Access;
 
 namespace OpenKoqis.Humans.HttpApi.Contracts;
 
 /// <summary>
-/// An access token and the refresh token that renews it.
+/// A one-time invite allowing the user to accept it and configure their own credentials.
 /// </summary>
-public sealed record TokensResponse(string AccessToken, string RefreshToken)
+public sealed record InviteResponse(string FlowId, string Code, DateTimeOffset ExpiresAt)
 {
-    internal static TokensResponse From(TokensDto dto) => new(dto.AccessToken, dto.RefreshToken);
+    internal static InviteResponse From(InviteDto dto) => new(dto.FlowId, dto.Code, dto.ExpiresAt);
+}
+
+/// <summary>
+/// An enabled external OIDC sign-in provider.
+/// </summary>
+public sealed record OidcProviderResponse(string Id, string Label)
+{
+    internal static OidcProviderResponse From(OidcProviderDto dto) => new(dto.Id, dto.Label);
+}
+
+/// <summary>
+/// Sign-in methods enabled in the identity provider configuration.
+/// </summary>
+public sealed record AuthMethodsResponse(
+    bool Password,
+    bool Passkey,
+    bool EmailCode,
+    IReadOnlyList<OidcProviderResponse> OidcProviders)
+{
+    internal static AuthMethodsResponse From(AuthMethodsDto dto) => new(
+        dto.Password,
+        dto.Passkey,
+        dto.EmailCode,
+        [.. dto.OidcProviders.Select(OidcProviderResponse.From)]);
+}
+
+/// <summary>
+/// Session information returned to API/mobile clients after sign-in or invite acceptance.
+/// Web clients also receive an HttpOnly opaque session cookie.
+/// </summary>
+public sealed record AuthSessionResponse(string IdentityId, string SessionToken)
+{
+    internal static AuthSessionResponse From(AuthSessionDto dto) => new(dto.IdentityId, dto.SessionCredential);
+}
+
+/// <summary>
+/// WebAuthn challenge payload for passkey registration or sign-in.
+/// </summary>
+public sealed record PasskeyChallengeResponse(string FlowId, JsonElement Options)
+{
+    internal static PasskeyChallengeResponse From(PasskeyChallengeDto dto)
+    {
+        using var doc = JsonDocument.Parse(dto.OptionsJson);
+        return new(dto.FlowId, doc.RootElement.Clone());
+    }
+}
+
+/// <summary>
+/// Flow state returned after sending an email one-time sign-in code.
+/// </summary>
+public sealed record EmailCodeChallengeResponse(string FlowId)
+{
+    internal static EmailCodeChallengeResponse From(EmailCodeChallengeDto dto) => new(dto.FlowId);
 }
 
 /// <summary>
@@ -44,17 +98,18 @@ public sealed record UserResponse(
 }
 
 /// <summary>
-/// The root administrator created by the setup call, with a signed-in token pair.
+/// The root administrator created by the setup call, together with a one-time invite when a new identity was created.
 /// </summary>
-public sealed record CreateRootAdminResponse(UserResponse User, TokensResponse Tokens);
+public sealed record CreateRootAdminResponse(UserResponse User, InviteResponse? Invite);
+
+/// <summary>
+/// A newly created user, together with a one-time invite when an identity was created or re-enabled.
+/// </summary>
+public sealed record CreateUserResponse(UserResponse User, InviteResponse? Invite);
 
 /// <summary>
 /// The signed-in user and the access they hold.
 /// </summary>
-/// <param name="User">The signed-in user.</param>
-/// <param name="EffectiveAccess">
-/// Role and dedicated access combined, written as <c>resource:permission,permission</c>.
-/// </param>
 public sealed record CurrentUserResponse(UserResponse User, IReadOnlyList<string> EffectiveAccess)
 {
     internal static CurrentUserResponse From(CurrentUserDto dto)
@@ -114,8 +169,6 @@ public sealed record IdentityResponse(string Id, string Login, bool IsEnabled, b
 /// <summary>
 /// A resource that access can be granted on, with the permissions it allows.
 /// </summary>
-/// <param name="Name">The resource name.</param>
-/// <param name="Permissions">The allowed permissions, ordered ordinally.</param>
 public sealed record ResourceResponse(string Name, IReadOnlyList<string> Permissions)
 {
     internal static ResourceResponse From(Resource resource) => new(

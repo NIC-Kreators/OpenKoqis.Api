@@ -34,8 +34,6 @@ public static class IdentityErrors
 
     public static Error InvalidCredentials => Error.Unauthorized(code: "Identity.InvalidCredentials");
 
-    public static Error InvalidRefreshToken => Error.Unauthorized(code: "Identity.InvalidRefreshToken");
-
     public static Error EmptyPassword => Error.Validation(code: "Identity.EmptyPassword");
 
     /// <summary>

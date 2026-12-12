@@ -13,7 +13,7 @@ Humans module and check [`docs/project-structure.md`](docs/project-structure.md)
 ## Commands
 
 ```bash
-# Run the whole stack — host, Postgres, Keycloak, Garnet, MongoDB, Mosquitto — via Aspire (from src/)
+# Run the whole stack — host, Postgres, Ory Kratos, Mailpit, Garnet, MongoDB, Mosquitto — via Aspire (from src/)
 cd src && aspire run
 
 # Build the solution
@@ -31,11 +31,11 @@ dotnet format OpenKoqis.Api.slnx
 
 `aspire run` is the normal way to run locally — `src/aspire.config.json` points at the AppHost, which starts the
 containers, injects their connection details, and runs the host with `Humans:Database:MigrateOnStartup=true`. There is
-no Docker Compose file. Running `dotnet run --project src/Host/OpenKoqis.Server` directly requires Postgres, Keycloak,
+no Docker Compose file. Running `dotnet run --project src/Host/OpenKoqis.Server` directly requires Postgres, Ory Kratos,
 Garnet, MongoDB and an MQTT broker already running and configured.
 
 Test projects sit under `src/**/Tests/`, named `{Project}.UnitTests` or `{Project}.IntegrationTests`. The
-integration tests start Postgres, Keycloak or Garnet through Testcontainers.
+integration tests start Postgres, Ory Kratos, Mailpit or Garnet through Testcontainers.
 
 `TreatWarningsAsErrors=true` and `EnforceCodeStyleInBuild=true` are set on every non-test project —
 warnings and style violations fail the build. `NuGetAuditMode=direct`, and XML docs are generated with `CS1591`
@@ -50,7 +50,7 @@ All projects target `net11.0`. See `OpenKoqis.Api.slnx`:
 ```
 src/Host/
   OpenKoqis.Server          web server: Program.cs, legacy controllers, MQTT
-  OpenKoqis.AppHost         Aspire orchestration (config/keycloak, config/mosquitto)
+  OpenKoqis.AppHost         Aspire orchestration (config/kratos, config/mosquitto)
   OpenKoqis.ServiceDefaults Aspire defaults (OTel, health, resilience, discovery)
 src/Shared/
   OpenKoqis.Shared.Kernel          ids, errors, rules, Resource/Access (glob matching)
@@ -67,31 +67,37 @@ src/OpenKoqis.Domain / OpenKoqis.Application   legacy Bins/Alerts/CleaningLogs/S
 
 ### Humans
 
-Users, roles, identities and authentication, over Postgres (`humans` schema, EF Core) and Keycloak.
+Users, roles, identities and authentication, over Postgres (`humans` schema, EF Core) and Ory Kratos.
 
 - `Domain` — `User`, `Role` and their invariants.
 - `Application` — Mediator commands/queries per feature (`Features/{Auth,Roles,Users}`), ports (`IUserRepository`,
-  `IRoleRepository`, read stores, `IIdentityProvider`, `IAccessProjection`), `HumansResources` (the `user`, `role` and
+  `IRoleRepository`, read stores, `IIdentityProvider`, `IAuthFlowProvider`), `HumansResources` (the `user`, `role` and
   `identity` resources and their permissions) and `HumansResourceCatalog`.
 - `Infrastructure` — `HumansDbContext` and migrations, repositories, read stores, `HumansCallerResolver`, the
-  Keycloak admin client, `AddHumansInfrastructure` and `AddHumansAuthentication`.
-- `HttpApi` — Minimal API endpoints for auth, users, roles, identities and resources, plus the root setup token.
+  Ory Kratos infra-only gateway (`KratosIdentityProvider`, `KratosAuthFlowProvider`, `KratosOidcCallbackProxy`,
+  `GarnetSessionStore`, `GarnetFlowStateStore`), `AddHumansInfrastructure` and `AddHumansAuthentication`.
+- `HttpApi` — Minimal API endpoints for auth flows (`/api/v1/auth/*`), users, roles, identities, resources, the root
+  setup token, and the single forwarded external OIDC callback (`/self-service/methods/oidc/callback/{provider}`).
 
 ### Authentication and authorization
 
-Keycloak issues the tokens. `AddHumansAuthentication` validates them as JWT bearer against the `openkoqis` realm
-(audience `openkoqis-api`, claims keep their original names, so `sub` is the identity id).
+Ory Kratos is kept internal behind the API (never called by clients directly, except external OIDC providers returning
+to `/self-service/methods/oidc/callback/{provider}`). `AddHumansAuthentication` registers `KratosSessionAuthenticationHandler`,
+which accepts either an `Authorization: Bearer <token>` header (mobile/API) or a Garnet-backed opaque `HttpOnly`
+cookie (`openkoqis_session`, web), validates the session against Kratos `GET /sessions/whoami`, and emits a
+`ClaimsPrincipal` with `sub` set to the Kratos identity id.
 
 An endpoint declares `.RequireAccess("resource", "permission")` (or `.RequireCaller()` for any active user).
 `CallerAuthorizationHandler` (`Shared.HttpApi`) resolves the caller on every request through `ICallerResolver`, which
 loads the user's role and dedicated access from Postgres, and checks it with `Access.Allows` — a `*` in a resource or
 permission name matches any run of characters within that name. The resolved `Caller` is available through
-`HttpContext.GetCaller()`. The root user bypasses every check; a token whose `sub` has no active user gets 403.
+`HttpContext.GetCaller()`. The root user bypasses every check; a session whose `sub` has no active user gets 403.
 A non-root caller may only grant access its own access `Covers`; that rule lives in the Humans handlers, not in the
 endpoint layer.
 
-`POST /api/v1/auth/root` creates the root user and requires the setup token — `Humans:RootSetup:Token`, or one
-generated and logged at startup while no root exists.
+`POST /api/v1/auth/root` creates the root user without taking a password (authorized by the setup token —
+`Humans:RootSetup:Token`, or one generated and logged at startup while no root exists) and returns a one-time invite
+so the root administrator can configure their own passkey, password, or external provider.
 
 ### How a module's HTTP layer is wired
 
@@ -171,9 +177,9 @@ Host pieces:
   base.
 - **PostgreSQL** `openkoqis-postgres`, database `openkoqis` (resource `openkoqis-relational`), credentials from the
   `postgres-username` / `postgres-password` parameters; the host waits for it.
-- **Keycloak** `openkoqis-keycloak`, importing the `openkoqis` realm from `config/keycloak`. The secret of the
-  `openkoqis-api` client is the generated, persisted parameter `keycloak-client-secret`; the host receives it with the
-  `Humans__Keycloak__*` settings and waits for Keycloak.
+- **Ory Kratos** `openkoqis-kratos` (with one-shot `openkoqis-kratos-migrate` sharing `openkoqis-postgres` via the
+  `kratos` database) and **Mailpit** `openkoqis-mailpit` for local SMTP capture, configured from `config/kratos`. The
+  host receives `Humans__Kratos__PublicUrl` and `Humans__Kratos__AdminUrl` and waits for Kratos `/health/ready`.
 - **Garnet** `openkoqis-cache`, the Redis-compatible store behind the distributed lock manager.
 - **Mosquitto** `openkoqis-mqtt` on 1883, with `config/mosquitto/{config,logs,data}` bind-mounted from the AppHost
   content root.
@@ -195,9 +201,9 @@ Config merges `appsettings.json`, environment variables, and a `.env` file in th
 | `MQTT_ALLOW_ANONYMOUS`            | Skip broker credentials if `true` |
 | `MQTT_USERNAME` / `MQTT_PASSWORD` | Required when not anonymous       |
 
-The Humans module reads `ConnectionStrings:openkoqis-relational`, `Humans:Keycloak:*` (`BaseUrl`, `Realm`, `ClientId`,
-`ClientSecret`), `Humans:Database:MigrateOnStartup` and `Humans:RootSetup:Token`; `Shared.Infrastructure` reads
-`ConnectionStrings:openkoqis-cache`. Aspire supplies all of these. `appsettings.json` holds `MongoSettings`, `Mqtt`,
+The Humans module reads `ConnectionStrings:openkoqis-relational`, `Humans:Kratos:*` (`PublicUrl`, `AdminUrl`,
+`SessionCookieName`, `OidcStateCookieName`, `SessionTtl`, `EphemeralFlowTtl`), `Humans:Database:MigrateOnStartup` and
+`Humans:RootSetup:Token`; `Shared.Infrastructure` reads `ConnectionStrings:openkoqis-cache`. Aspire supplies all of these. `appsettings.json` holds `MongoSettings`, `Mqtt`,
 Serilog, and a Kestrel endpoint on `0.0.0.0:8080`.
 
 ## Known gaps

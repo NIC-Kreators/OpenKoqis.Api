@@ -6,6 +6,7 @@ namespace OpenKoqis.Humans.Testing;
 public static class ContainerImages
 {
     public const string Postgres = "postgres:18.3";
-    public const string Keycloak = "quay.io/keycloak/keycloak:26.6";
+    public const string Kratos = "oryd/kratos:v1.3.1";
+    public const string Mailpit = "axllent/mailpit:latest";
     public const string Garnet = "ghcr.io/microsoft/garnet:1.0";
 }

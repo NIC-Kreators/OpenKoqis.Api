@@ -17,7 +17,6 @@
 
     <ItemGroup>
         <PackageReference Include="Aspire.Hosting.Garnet" Version="17.0.1" />
-        <PackageReference Include="Aspire.Hosting.Keycloak" Version="17.0.1-preview.1.26602.2" />
         <PackageReference Include="Aspire.Hosting.MongoDB" Version="17.0.1" />
         <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="17.0.1" />
     </ItemGroup>

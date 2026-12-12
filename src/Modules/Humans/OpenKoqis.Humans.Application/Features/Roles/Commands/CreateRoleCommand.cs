@@ -1,10 +1,7 @@
 using ErrorOr;
 using Mediator;
-using Microsoft.Extensions.Logging;
 using OpenKoqis.Humans.Application.Dto;
-using OpenKoqis.Humans.Application.Features.Roles.Errors;
 using OpenKoqis.Humans.Application.Persistence;
-using OpenKoqis.Humans.Application.Services;
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Roles.Errors;
 using OpenKoqis.Shared.Application.Security;
@@ -34,16 +31,11 @@ public record CreateRoleCommandResponse
 
 /// <summary>
 /// Creates a role. The actor may only define accesses their own access covers; every uncovered one is returned as
-/// <see cref="CallerErrors.AccessNotCovered(Access)"/> before anything is projected or saved. Its accesses are pushed
-/// through <see cref="IAccessProjection"/> before it is saved; when the projection fails, nothing is saved and
-/// <see cref="RoleFeatureErrors.AccessProjectionFailed"/> is returned. When the save fails, for example with
-/// <see cref="RoleErrors.NameAlreadyExists"/>, the projection is removed again.
+/// <see cref="CallerErrors.AccessNotCovered(Access)"/> before anything is saved.
 /// </summary>
 public class CreateRoleCommandHandler(
     IHumansUnitOfWork unitOfWork,
-    IRoleRepository roleRepository,
-    IAccessProjection accessProjection,
-    ILogger<CreateRoleCommandHandler> logger) : ICommandHandler<CreateRoleCommandRequest, ErrorOr<CreateRoleCommandResponse>>
+    IRoleRepository roleRepository) : ICommandHandler<CreateRoleCommandRequest, ErrorOr<CreateRoleCommandResponse>>
 {
     public async ValueTask<ErrorOr<CreateRoleCommandResponse>> Handle(CreateRoleCommandRequest request, CancellationToken cancellationToken)
     {
@@ -74,78 +66,16 @@ public class CreateRoleCommandHandler(
 
         var role = created.Value;
 
-        if (!await TryProjectRoleAsync(role, cancellationToken))
-            return RoleFeatureErrors.AccessProjectionFailed(role.Id);
+        roleRepository.Add(role);
 
-        var isCommitted = false;
+        var saved = await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        try
-        {
-            roleRepository.Add(role);
+        if (saved.IsError)
+            return saved.Errors;
 
-            var saved = await unitOfWork.SaveChangesAsync(cancellationToken);
-
-            if (saved.IsError)
-                return saved.Errors;
-
-            isCommitted = true;
-
-            return new CreateRoleCommandResponse { Role = RoleDto.FromRole(role) };
-        }
-        finally
-        {
-            if (!isCommitted)
-                await RemoveProjectionAsync(role.Id);
-        }
+        return new CreateRoleCommandResponse { Role = RoleDto.FromRole(role) };
     }
 
     private static List<Error> UncoveredBy(Caller actor, IEnumerable<Access> accesses)
         => [.. accesses.Where(a => !actor.Covers(a)).Select(CallerErrors.AccessNotCovered)];
-
-    private async Task<bool> TryProjectRoleAsync(Role role, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var projected = await accessProjection.RoleChanged(role, cancellationToken);
-
-            if (!projected.IsError)
-                return true;
-
-            logger.LogError(
-                "Projecting role {RoleId} failed; the role was not saved. Errors: {Errors}",
-                role.Id,
-                projected.Errors);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Projecting role {RoleId} threw; the role was not saved", role.Id);
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// Removes the projection of a role that was not saved. Uses <see cref="CancellationToken.None"/> so it completes
-    /// even when the request was cancelled, and never throws, so it cannot replace the original failure.
-    /// </summary>
-    private async Task RemoveProjectionAsync(RoleId roleId)
-    {
-        try
-        {
-            var removed = await accessProjection.RoleDeleted(roleId, CancellationToken.None);
-
-            if (removed.IsError)
-                logger.LogError(
-                    "Failed to remove the projection of role {RoleId} after it was not saved; it stays in the identity provider. Errors: {Errors}",
-                    roleId,
-                    removed.Errors);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(
-                ex,
-                "Failed to remove the projection of role {RoleId} after it was not saved; it stays in the identity provider",
-                roleId);
-        }
-    }
 }

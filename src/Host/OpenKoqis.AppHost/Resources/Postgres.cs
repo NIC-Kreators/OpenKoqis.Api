@@ -3,28 +3,21 @@ namespace OpenKoqis.AppHost.Resources;
 public static class Postgres
 {
     /// <summary>
-    /// Injects a PostgreSQL resource for development.
-    /// <para>
-    /// Purpose of the service: General Relational DB for OpenKoqis. Each Module consumes his own schema
-    /// Modules requires PostgreSQL: Humans
-    /// </para>
+    /// Injects a PostgreSQL resource for development and returns the server builder so other resources
+    /// (such as Ory Kratos) can share the same Postgres instance with their own database.
     /// </summary>
-    /// <param name="resourceBuilder">The resource where connection string will be injected.</param>
-    /// <param name="appBuilder">Application builder to create new Aspire resources.</param>
-    /// <typeparam name="TDestination">The destination resource.</typeparam>
-    /// <returns>The <see cref="IResourceBuilder{T}"/> with PostgreSQL in chain.</returns>
     public static IResourceBuilder<TDestination> WithPostgres<TDestination>(
         this IResourceBuilder<TDestination> resourceBuilder,
-        IDistributedApplicationBuilder appBuilder)
+        IDistributedApplicationBuilder appBuilder,
+        out IResourceBuilder<PostgresServerResource> server)
         where TDestination : IResourceWithEnvironment, IResourceWithWaitSupport
     {
         var postgresUsername = appBuilder.AddParameter("postgres-username");
         var postgresPassword = appBuilder.AddParameter("postgres-password", secret: true);
 
-        var postgres = appBuilder
-            .AddPostgres("openkoqis-postgres", userName: postgresUsername, password: postgresPassword)
-            .AddDatabase("openkoqis-relational", databaseName: "openkoqis");
+        server = appBuilder.AddPostgres("openkoqis-postgres", userName: postgresUsername, password: postgresPassword);
+        var database = server.AddDatabase("openkoqis-relational", databaseName: "openkoqis");
 
-        return resourceBuilder.WithReference(postgres).WaitFor(postgres);
+        return resourceBuilder.WithReference(database).WaitFor(database);
     }
 }

@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,6 +10,7 @@ using OpenKoqis.Humans.HttpApi.Resources;
 using OpenKoqis.Humans.HttpApi.RootSetup;
 using OpenKoqis.Humans.Infrastructure;
 using OpenKoqis.Humans.Infrastructure.Authentication;
+using OpenKoqis.Humans.Infrastructure.Kratos;
 using OpenKoqis.Shared.HttpApi.Localization;
 using OpenKoqis.Shared.HttpApi.Routing;
 using OpenKoqis.Shared.Kernel.Access;
@@ -54,6 +57,15 @@ public static class HumansModule
         api.MapRoleEndpoints();
         api.MapIdentityEndpoints();
         api.MapResourceEndpoints();
+
+        // Forward strictly the external OIDC callback path to internal Kratos.
+        endpoints.MapMethods(
+                "/self-service/methods/oidc/callback/{provider}",
+                ["GET", "POST"],
+                (string provider, HttpContext httpContext, KratosOidcCallbackProxy proxy, CancellationToken ct) =>
+                    proxy.ForwardAsync(provider, httpContext, ct))
+            .AllowAnonymous()
+            .ExcludeFromDescription();
 
         return endpoints;
     }

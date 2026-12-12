@@ -18,20 +18,21 @@ public class CreateRootAdminCommandRequest : ICommand<ErrorOr<CreateRootAdminCom
 {
     public required string Login { get; init; }
     public required string FullName { get; init; }
-    public required string Password { get; init; }
+    public string? Email { get; init; }
 }
 
 public record CreateRootAdminCommandResponse
 {
     public required UserDto User { get; init; }
-    public required TokensDto Tokens { get; init; }
+    public InviteDto? Invite { get; init; }
 }
 
 /// <summary>
-/// Creates the root administrator and signs them in. The user is linked to the identity with the given login,
-/// or, when <see cref="HumansOptions.IsIdentityCreationAllowed"/> is set, to a newly created one.
-/// If the user is not saved, for any reason including an exception or cancellation, the session opened by this
-/// call is revoked and an identity created by this call is deleted again, unless a persisted user is linked to it.
+/// Creates the root administrator account without handling credentials. The user is linked to the identity with the
+/// given login, or, when <see cref="HumansOptions.IsIdentityCreationAllowed"/> is set, to a newly created
+/// credential-less identity and issued a one-time invite so the root administrator can configure their own sign-in
+/// method (passkey, password, or external provider). If the user is not saved, an identity created by this call is
+/// deleted again unless a persisted user is linked to it.
 /// </summary>
 public class CreateRootAdminCommandHandler(
     IHumansUnitOfWork unitOfWork,
@@ -47,16 +48,20 @@ public class CreateRootAdminCommandHandler(
     {
         var parsedLogin = Login.Parse(request.Login);
         var parsedName = HumanName.Parse(request.FullName);
+        var parsedEmail = request.Email is null ? null : (ErrorOr<Email>?)Email.Parse(request.Email);
 
-        List<Error> inputErrors = [.. parsedLogin.ErrorsOrEmptyList, .. parsedName.ErrorsOrEmptyList];
-
-        if (string.IsNullOrWhiteSpace(request.Password))
-            inputErrors.Add(IdentityErrors.EmptyPassword);
+        List<Error> inputErrors =
+        [
+            .. parsedLogin.ErrorsOrEmptyList,
+            .. parsedName.ErrorsOrEmptyList,
+            .. parsedEmail?.ErrorsOrEmptyList ?? [],
+        ];
 
         if (inputErrors.Count is not 0)
             return inputErrors;
 
         var login = parsedLogin.Value;
+        var email = parsedEmail?.Value ?? login as Email;
 
         // Held until the method returns, so the compensation in the finally block also runs under the lock.
         await using var lease = await lockManager.TryLeaseLockAsync(LockKey, logger: logger, ct: cancellationToken);
@@ -68,7 +73,6 @@ public class CreateRootAdminCommandHandler(
             return UserErrors.RootAlreadyExists;
 
         Identity? createdIdentity = null;
-        TokensDto? issuedTokens = null;
         var isCommitted = false;
 
         try
@@ -80,21 +84,17 @@ public class CreateRootAdminCommandHandler(
                 if (!options.CurrentValue.IsIdentityCreationAllowed)
                     return IdentityErrors.NotFound(login);
 
-                var created = await identityProvider.Create(login, request.Password, cancellationToken);
+                var created = await identityProvider.Create(login, email, cancellationToken);
 
                 if (created.IsError)
                     return created.Errors;
 
                 identity = createdIdentity = created.Value;
             }
-
-            // Also proves that the caller owns an identity that already existed.
-            var tokens = await identityProvider.RequestTokens(login, request.Password, cancellationToken);
-
-            if (tokens.IsError)
-                return tokens.Errors;
-
-            issuedTokens = tokens.Value;
+            else if (!identity.IsEnabled)
+            {
+                return IdentityErrors.Disabled(login);
+            }
 
             var user = User.CreateRoot(login, identity.Id, parsedName.Value);
 
@@ -110,48 +110,27 @@ public class CreateRootAdminCommandHandler(
 
             isCommitted = true;
 
+            InviteDto? invite = null;
+            if (createdIdentity is not null)
+            {
+                var inviteResult = await identityProvider.CreateInvite(identity.Id, cancellationToken);
+                if (inviteResult.IsError)
+                    return inviteResult.Errors;
+
+                invite = inviteResult.Value;
+            }
+
             return new CreateRootAdminCommandResponse
             {
                 User = UserDto.FromUser(user.Value, role: null),
-                Tokens = tokens.Value,
+                Invite = invite,
             };
         }
         finally
         {
-            if (!isCommitted)
-                await CompensateAsync(createdIdentity, issuedTokens);
-        }
-    }
-
-    /// <summary>
-    /// Undoes the identity provider side effects of a run that did not save the user: revokes the session it
-    /// opened, then deletes the identity it created unless a persisted user is linked to it. Uses <see cref="CancellationToken.None"/> so it completes
-    /// even when the request was cancelled, and never throws, so it cannot replace the original failure.
-    /// </summary>
-    private async Task CompensateAsync(Identity? createdIdentity, TokensDto? issuedTokens)
-    {
-        if (issuedTokens is { } tokens)
-            await RevokeIssuedTokensAsync(tokens);
-
-        if (createdIdentity is not null)
-            await IdentityCompensation.DeleteUnlessLinkedAsync(
-                identityProvider, userRepository, createdIdentity, "root admin creation", logger);
-    }
-
-    private async Task RevokeIssuedTokensAsync(TokensDto tokens)
-    {
-        try
-        {
-            var revoked = await identityProvider.RevokeTokens(tokens.RefreshToken, CancellationToken.None);
-
-            if (revoked.IsError)
-                logger.LogError(
-                    "Failed to revoke the session opened during root admin creation; it stays active until it expires. Errors: {Errors}",
-                    revoked.Errors);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to revoke the session opened during root admin creation; it stays active until it expires");
+            if (!isCommitted && createdIdentity is not null)
+                await IdentityCompensation.DeleteUnlessLinkedAsync(
+                    identityProvider, userRepository, createdIdentity, "root admin creation", logger);
         }
     }
 }

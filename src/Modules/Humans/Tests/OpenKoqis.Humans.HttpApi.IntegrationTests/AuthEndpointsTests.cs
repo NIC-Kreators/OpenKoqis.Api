@@ -14,14 +14,13 @@ public sealed class AuthEndpointsTests : HumansApiTest
             setupToken = "wrong-token",
             login = Names.UniqueLogin(),
             fullName = "Root Admin",
-            password = Names.Password,
         });
 
         await response.AssertProblemAsync(HttpStatusCode.Forbidden, "RootSetup.InvalidToken");
     }
 
     [Test]
-    public async Task CreateRoot_WithSetupToken_ReturnsRootUserAndTokens()
+    public async Task CreateRoot_WithSetupToken_ReturnsRootUserAndInvite()
     {
         await using var host = await StartHostAsync();
 
@@ -29,8 +28,8 @@ public sealed class AuthEndpointsTests : HumansApiTest
 
         await Assert.That(body["user"]!["isRoot"]!.GetValue<bool>()).IsTrue();
         await Assert.That(body["user"]!["login"]!.GetValue<string>()).IsEqualTo(login);
-        await Assert.That(body["tokens"]!["accessToken"]!.GetValue<string>()).IsNotEmpty();
-        await Assert.That(body["tokens"]!["refreshToken"]!.GetValue<string>()).IsNotEmpty();
+        await Assert.That(body["invite"]!["flowId"]!.GetValue<string>()).IsNotEmpty();
+        await Assert.That(body["invite"]!["code"]!.GetValue<string>()).IsNotEmpty();
     }
 
     [Test]
@@ -44,75 +43,90 @@ public sealed class AuthEndpointsTests : HumansApiTest
             setupToken = HumansApiHost.SetupToken,
             login = Names.UniqueLogin(),
             fullName = "Second Root",
-            password = Names.Password,
         });
 
         await response.AssertStatusAsync(HttpStatusCode.Conflict);
     }
 
     [Test]
-    public async Task SignIn_ThenMe_ReturnsTheUser()
+    public async Task GetMethods_ReturnsEnabledMethods()
     {
         await using var host = await StartHostAsync();
-        var (_, login) = await host.CreateRootAsync();
 
-        var tokens = await host.SignInAsync(login, Names.Password);
-        using var client = host.CreateClient(tokens["accessToken"]!.GetValue<string>());
-
-        using var response = await client.GetAsync($"{Api}/auth/me");
+        using var response = await host.CreateClient().GetAsync($"{Api}/auth/methods");
 
         await response.AssertStatusAsync(HttpStatusCode.OK);
-        var me = await ReadAsync(response);
-        await Assert.That(me["user"]!["login"]!.GetValue<string>()).IsEqualTo(login);
-        await Assert.That(me["user"]!["isRoot"]!.GetValue<bool>()).IsTrue();
+        var methods = await ReadAsync(response);
+        await Assert.That(methods["password"]!.GetValue<bool>()).IsTrue();
+        await Assert.That(methods["passkey"]!.GetValue<bool>()).IsTrue();
+        await Assert.That(methods["emailCode"]!.GetValue<bool>()).IsTrue();
+    }
+
+    [Test]
+    public async Task SignInWithPassword_ThenMe_WorksWithBearerAndOpaqueCookie()
+    {
+        await using var host = await StartHostAsync();
+        var (rootBody, login) = await host.CreateRootAsync();
+        await host.AcceptInviteAndSetPasswordAsync(rootBody["invite"]!, Names.Password);
+
+        using var signInResp = await host.CreateClient().PostAsJsonAsync(
+            $"{Api}/auth/sign-in/password",
+            new { login, password = Names.Password });
+        await signInResp.AssertStatusAsync(HttpStatusCode.OK);
+
+        var session = await ReadAsync(signInResp);
+        var bearerToken = session["sessionToken"]!.GetValue<string>();
+        var setCookie = signInResp.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("openkoqis_session=", StringComparison.Ordinal));
+        var cookiePair = setCookie.Split(';', 2)[0];
+
+        // 1. Bearer authentication (mobile / API)
+        using var bearerClient = host.CreateClient(bearerToken);
+        using var meBearer = await bearerClient.GetAsync($"{Api}/auth/me");
+        await meBearer.AssertStatusAsync(HttpStatusCode.OK);
+        var meBody = await ReadAsync(meBearer);
+        await Assert.That(meBody["user"]!["login"]!.GetValue<string>()).IsEqualTo(login);
+        await Assert.That(meBody["user"]!["isRoot"]!.GetValue<bool>()).IsTrue();
+
+        // 2. Opaque Garnet-backed HttpOnly cookie authentication (web)
+        using var cookieClient = host.CreateClient();
+        cookieClient.DefaultRequestHeaders.Add("Cookie", cookiePair);
+        using var meCookie = await cookieClient.GetAsync($"{Api}/auth/me");
+        await meCookie.AssertStatusAsync(HttpStatusCode.OK);
     }
 
     [Test]
     public async Task SignIn_WithWrongPassword_IsUnauthorized()
     {
         await using var host = await StartHostAsync();
-        var (_, login) = await host.CreateRootAsync();
+        var (rootBody, login) = await host.CreateRootAsync();
+        await host.AcceptInviteAndSetPasswordAsync(rootBody["invite"]!, Names.Password);
 
         using var response = await host.CreateClient().PostAsJsonAsync(
-            $"{Api}/auth/sign-in",
+            $"{Api}/auth/sign-in/password",
             new { login, password = "Wrong-Passw0rd" });
 
         await response.AssertStatusAsync(HttpStatusCode.Unauthorized);
     }
 
     [Test]
-    public async Task Refresh_ReturnsNewTokens()
-    {
-        await using var host = await StartHostAsync();
-        var (_, login) = await host.CreateRootAsync();
-        var tokens = await host.SignInAsync(login, Names.Password);
-
-        using var response = await host.CreateClient().PostAsJsonAsync(
-            $"{Api}/auth/refresh",
-            new { refreshToken = tokens["refreshToken"]!.GetValue<string>() });
-
-        await response.AssertStatusAsync(HttpStatusCode.OK);
-        var refreshed = await ReadAsync(response);
-        await Assert.That(refreshed["accessToken"]!.GetValue<string>()).IsNotEmpty();
-        await Assert.That(refreshed["refreshToken"]!.GetValue<string>()).IsNotEmpty();
-    }
-
-    [Test]
     public async Task SignOut_EndsTheSession()
     {
         await using var host = await StartHostAsync();
-        var (_, login) = await host.CreateRootAsync();
-        var refreshToken = (await host.SignInAsync(login, Names.Password))["refreshToken"]!.GetValue<string>();
+        var (rootBody, login) = await host.CreateRootAsync();
+        await host.AcceptInviteAndSetPasswordAsync(rootBody["invite"]!, Names.Password);
 
-        using var signOut = await host.CreateClient().PostAsJsonAsync($"{Api}/auth/sign-out", new { refreshToken });
+        var sessionToken = (await host.SignInAsync(login, Names.Password))["sessionToken"]!.GetValue<string>();
+        using var client = host.CreateClient(sessionToken);
+
+        using var signOut = await client.PostAsync($"{Api}/auth/sign-out", content: null);
         await signOut.AssertStatusAsync(HttpStatusCode.NoContent);
 
-        using var refresh = await host.CreateClient().PostAsJsonAsync($"{Api}/auth/refresh", new { refreshToken });
-        await refresh.AssertStatusAsync(HttpStatusCode.Unauthorized);
+        using var meAfter = await client.GetAsync($"{Api}/auth/me");
+        await meAfter.AssertStatusAsync(HttpStatusCode.Unauthorized);
     }
 
     [Test]
-    public async Task ProtectedEndpoint_WithoutBearer_IsUnauthorized()
+    public async Task ProtectedEndpoint_WithoutSession_IsUnauthorized()
     {
         await using var host = await StartHostAsync();
 
@@ -122,14 +136,14 @@ public sealed class AuthEndpointsTests : HumansApiTest
     }
 
     [Test]
-    public async Task Me_WithTokenOfUnknownIdentity_IsForbidden()
+    public async Task Me_WithSessionOfUnknownIdentity_IsForbidden()
     {
         await using var host = await StartHostAsync();
-        var username = Names.UniqueLogin();
-        await Fixture.KeycloakAdmin.CreateForeignUserAsync(username, Names.UniqueEmail(), Names.Password);
+        var login = Names.UniqueLogin();
+        await Fixture.KratosAdmin.CreateIdentityAsync(login, password: Names.Password);
 
-        var accessToken = await host.GetKeycloakAccessTokenAsync(username, Names.Password);
-        using var client = host.CreateClient(accessToken);
+        var sessionToken = await host.GetKratosSessionTokenAsync(login, Names.Password);
+        using var client = host.CreateClient(sessionToken);
 
         using var response = await client.GetAsync($"{Api}/auth/me");
 
@@ -148,7 +162,6 @@ public sealed class AuthEndpointsTests : HumansApiTest
             setupToken = "wrong-token",
             login = Names.UniqueLogin(),
             fullName = "Root Admin",
-            password = Names.Password,
         });
 
         await response.AssertStatusAsync(HttpStatusCode.Forbidden);

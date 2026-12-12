@@ -13,7 +13,25 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Auth.MissingSubject" xml:space="preserve">
-    <value>Қолжетімділік токенінде субъект идентификаторы жоқ.</value>
+    <value>Сессияда субъект идентификаторы жоқ.</value>
+  </data>
+  <data name="AuthFlow.FlowRejected" xml:space="preserve">
+    <value>Сәйкестендіру провайдері аутентификация процесін қабылдамады: {Reason}</value>
+  </data>
+  <data name="AuthFlow.InvalidCode" xml:space="preserve">
+    <value>Растау немесе шақыру коды жарамсыз немесе мерзімі өткен.</value>
+  </data>
+  <data name="AuthFlow.InvalidFlow" xml:space="preserve">
+    <value>Аутентификация процесі жарамсыз немесе мерзімі өткен. Қайта бастаңыз.</value>
+  </data>
+  <data name="AuthFlow.InvalidSession" xml:space="preserve">
+    <value>Сессия жарамсыз немесе мерзімі өткен.</value>
+  </data>
+  <data name="AuthFlow.MethodDisabled" xml:space="preserve">
+    <value>«{Method}» кіру әдісі қосылмаған.</value>
+  </data>
+  <data name="AuthFlow.OidcStateInvalid" xml:space="preserve">
+    <value>Сыртқы кіру күйі жоқ немесе мерзімі өткен. Қайта бастаңыз.</value>
   </data>
   <data name="HumanName.AllSymbolsShouldBeALetter" xml:space="preserve">
     <value>Аты-жөні тек әріптерден тұруы тиіс, әр сөздің ұзындығы 1-ден 16 таңбаға дейін болуы керек.</value>
@@ -32,9 +50,6 @@
   </data>
   <data name="Identity.InvalidCredentials" xml:space="preserve">
     <value>Логин немесе құпиясөз дұрыс емес.</value>
-  </data>
-  <data name="Identity.InvalidRefreshToken" xml:space="preserve">
-    <value>Жаңарту токенінің мерзімі өткен, кері қайтарылған немесе белгісіз.</value>
   </data>
   <data name="Identity.LoginRejected" xml:space="preserve">
     <value>Сәйкестендіру провайдері «{Login}» логинін қабылдамады: {Reason}</value>
@@ -60,9 +75,6 @@
   <data name="Login.InvalidUsername" xml:space="preserve">
     <value>Пайдаланушы аты 3-тен 64-ке дейін таңбадан (латын әріптері, цифрлар, «.», «_» және «-») тұруы, әріптен басталып, әріппен немесе цифрмен аяқталуы тиіс.</value>
   </data>
-  <data name="Role.AccessProjectionFailed" xml:space="preserve">
-    <value>«{RoleId}» рөлінің өзгерісін сәйкестендіру провайдерінде қолдану мүмкін болмады, өзгерістер сақталмады. Сұрауды қайталаңыз.</value>
-  </data>
   <data name="Role.AtLeastOneAccessShouldBeDefined" xml:space="preserve">
     <value>Қолжетімділіксіз рөл жасау мүмкін емес.</value>
   </data>
@@ -83,9 +95,6 @@
   </data>
   <data name="RootSetup.InvalidToken" xml:space="preserve">
     <value>Бастапқы баптау токені жоқ немесе дұрыс емес.</value>
-  </data>
-  <data name="User.AccessProjectionFailed" xml:space="preserve">
-    <value>«{UserId}» пайдаланушысы сақталды, бірақ оның қолжетімділігін сәйкестендіру провайдерінде қолдану мүмкін болмады. Қолжетімділікті жаңартуды қайталаңыз.</value>
   </data>
   <data name="User.AlreadyDeleted" xml:space="preserve">
     <value>Пайдаланушы әлдеқашан жойылған.</value>
@@ -113,9 +122,6 @@
   </data>
   <data name="User.NotFoundByIdentity" xml:space="preserve">
     <value>«{IdentityId}» тіркелгісіне байланыстырылған белсенді пайдаланушы табылмады.</value>
-  </data>
-  <data name="User.PasswordNotAllowedForExistingIdentity" xml:space="preserve">
-    <value>Құпиясөзді тек жаңа тіркелгі жасағанда орнатуға болады; бұл логин үшін тіркелгі бұрыннан бар.</value>
   </data>
   <data name="User.RoleMismatch" xml:space="preserve">
     <value>Пайдаланушыға тағайындалған рөл ({UserRole}) сұралған рөлге ({RequestedRole}) сәйкес келмейді.</value>

@@ -49,7 +49,7 @@ internal static class UserEndpoints
             .WithDescription(
                 "Creates a new user account with profile details, optional role assignment, and dedicated access. "
                 + "Non-root callers may only grant access covered by their own.")
-            .Produces<UserResponse>(StatusCodes.Status201Created)
+            .Produces<CreateUserResponse>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -143,7 +143,6 @@ internal static class UserEndpoints
             {
                 Login = request.Login,
                 FullName = request.FullName,
-                Password = request.Password,
                 Email = request.Email,
                 PhoneNumber = request.PhoneNumber,
                 RoleId = request.RoleId is { } role ? new RoleId(role) : null,
@@ -155,7 +154,9 @@ internal static class UserEndpoints
         return result.Match(
             value => (IResult)TypedResults.Created(
                 $"/api/v1/users/{value.User.Id.Value}",
-                UserResponse.From(value.User)),
+                new CreateUserResponse(
+                    UserResponse.From(value.User),
+                    value.Invite is null ? null : InviteResponse.From(value.Invite))),
             errors => errors.ToProblem());
     }
 

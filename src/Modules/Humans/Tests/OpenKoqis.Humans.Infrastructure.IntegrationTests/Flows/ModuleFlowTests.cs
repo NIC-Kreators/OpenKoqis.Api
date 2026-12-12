@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using ErrorOr;
 using Microsoft.Extensions.DependencyInjection;
 using OpenKoqis.Humans.Application.Dto;
-using OpenKoqis.Humans.Application.Features.Roles;
 using OpenKoqis.Humans.Application.Features.Roles.Commands;
 using OpenKoqis.Humans.Application.Features.Users;
 using OpenKoqis.Humans.Application.Features.Users.Commands;
@@ -11,7 +10,6 @@ using OpenKoqis.Humans.Application.Services;
 using OpenKoqis.Humans.Application.Services.Errors;
 using OpenKoqis.Humans.Domain.Roles;
 using OpenKoqis.Humans.Domain.Users.Errors;
-using OpenKoqis.Humans.Infrastructure.IntegrationTests.Fixtures;
 using OpenKoqis.Shared.Application.Security;
 using OpenKoqis.Shared.Kernel.Access;
 using OpenKoqis.Shared.Kernel.Ids;
@@ -23,9 +21,6 @@ public class ModuleFlowTests : HumansIntegrationTest
 {
     private const string RootCreationConstraint = "RootAdminCreation";
 
-    /// <summary>
-    /// The root performing the flows' administrative commands, so the escalation guard never interferes.
-    /// </summary>
     private static readonly Caller RootActor = new(UserId.New(), IsRoot: true, new HashSet<Access>());
 
     private static async Task<ErrorOr<CreateRootAdminCommandResponse>> CreateRootAsync(HumansTestHost host, string login)
@@ -34,7 +29,7 @@ public class ModuleFlowTests : HumansIntegrationTest
         var handler = HumansTestHost.Create<CreateRootAdminCommandHandler>(scope);
 
         return await handler.Handle(
-            new CreateRootAdminCommandRequest { Login = login, FullName = "Root Admin", Password = Password },
+            new CreateRootAdminCommandRequest { Login = login, FullName = "Root Admin" },
             CancellationToken.None);
     }
 
@@ -51,7 +46,7 @@ public class ModuleFlowTests : HumansIntegrationTest
         return result.Value.Role;
     }
 
-    private static async Task<UserDto> CreateUserAsync(
+    private static async Task<CreateUserCommandResponse> CreateUserAsync(
         HumansTestHost host,
         string login,
         RoleId? roleId,
@@ -65,7 +60,6 @@ public class ModuleFlowTests : HumansIntegrationTest
             {
                 Login = login,
                 FullName = "Ivan Ivanov",
-                Password = Password,
                 RoleId = roleId,
                 DedicatedAccess = dedicatedAccess,
                 Actor = RootActor,
@@ -73,37 +67,20 @@ public class ModuleFlowTests : HumansIntegrationTest
             CancellationToken.None);
 
         result.IsError.Should().BeFalse();
-        return result.Value.User;
+        return result.Value;
     }
 
-    private static async Task<IReadOnlySet<string>> TokenAccessesAsync(HumansTestHost host, string login)
-    {
-        await using var scope = host.NewScope();
-        var identityProvider = scope.ServiceProvider.GetRequiredService<IIdentityProvider>();
-
-        var tokens = await identityProvider.RequestTokens(LoginOf(login), Password);
-        tokens.IsError.Should().BeFalse();
-
-        return AccessTokenClaims.Accesses(tokens.Value.AccessToken);
-    }
-
-    /// <summary>
-    /// Creating the root admin with identity creation allowed persists a root user, creates its Keycloak identity
-    /// and returns tokens that can be refreshed.
-    /// </summary>
     [Test]
     [NotInParallel(RootCreationConstraint)]
-    public async Task CreateRootAdmin_IdentityCreationAllowed_PersistsRootCreatesIdentityAndReturnsUsableTokens()
+    public async Task CreateRootAdmin_IdentityCreationAllowed_PersistsRootCreatesIdentityAndReturnsUsableInvite()
     {
-        // Arrange
         await using var host = await Fixture.StartHostAsync();
         var login = UniqueUsername();
 
-        // Act
         var result = await CreateRootAsync(host, login);
 
-        // Assert
         result.IsError.Should().BeFalse();
+        result.Value.Invite.Should().NotBeNull();
 
         await using var scope = host.NewScope();
         var user = await scope.ServiceProvider.GetRequiredService<IUserReadStore>().GetUserById(result.Value.User.Id);
@@ -111,51 +88,42 @@ public class ModuleFlowTests : HumansIntegrationTest
         user!.IsRoot.Should().BeTrue();
         user.Login.Should().Be(login);
 
-        var identityProvider = scope.ServiceProvider.GetRequiredService<IIdentityProvider>();
-        var identity = await identityProvider.FindByLogin(LoginOf(login));
-        identity.Should().NotBeNull();
-        identity!.Id.Should().Be(user.IdentityId);
+        var authFlow = scope.ServiceProvider.GetRequiredService<IAuthFlowProvider>();
+        var accepted = await authFlow.AcceptInvite(result.Value.Invite!.FlowId, result.Value.Invite.Code);
+        accepted.IsError.Should().BeFalse();
+        accepted.Value.IdentityId.Should().Be(user.IdentityId);
 
-        var refreshed = await identityProvider.RefreshTokens(result.Value.Tokens.RefreshToken);
-        refreshed.IsError.Should().BeFalse();
+        var setPw = await authFlow.SetPassword(accepted.Value.SessionCredential, Password);
+        setPw.IsError.Should().BeFalse();
+
+        var signedIn = await authFlow.SignInWithPassword(LoginOf(login), Password);
+        signedIn.IsError.Should().BeFalse();
+        signedIn.Value.IdentityId.Should().Be(user.IdentityId);
     }
 
-    /// <summary>
-    /// A second root admin is rejected once one exists.
-    /// </summary>
     [Test]
     [NotInParallel(RootCreationConstraint)]
     public async Task CreateRootAdmin_RootAlreadyExists_ReturnsRootAlreadyExists()
     {
-        // Arrange
         await using var host = await Fixture.StartHostAsync();
         (await CreateRootAsync(host, UniqueUsername())).IsError.Should().BeFalse();
 
-        // Act
         var result = await CreateRootAsync(host, UniqueUsername());
 
-        // Assert
         result.IsError.Should().BeTrue();
         result.FirstError.Code.Should().Be(UserErrors.RootAlreadyExists.Code);
     }
 
-    /// <summary>
-    /// Two concurrent root admin creations yield exactly one root: one call succeeds and the other fails
-    /// either on the held lock or on the existing root.
-    /// </summary>
     [Test]
     [NotInParallel(RootCreationConstraint)]
     public async Task CreateRootAdmin_TwoConcurrentCalls_ExactlyOneSucceedsAndOneRootPersisted()
     {
-        // Arrange
         await using var host = await Fixture.StartHostAsync();
 
-        // Act
         var results = await Task.WhenAll(
             CreateRootAsync(host, UniqueUsername()),
             CreateRootAsync(host, UniqueUsername()));
 
-        // Assert
         results.Count(r => !r.IsError).Should().Be(1);
 
         var failed = results.Single(r => r.IsError);
@@ -168,116 +136,100 @@ public class ModuleFlowTests : HumansIntegrationTest
         users.Data.Count(u => u.IsRoot).Should().Be(1);
     }
 
-    /// <summary>
-    /// A user created with a role is persisted with it, and its token carries the role's accesses and its dedicated ones.
-    /// </summary>
     [Test]
-    public async Task CreateUser_WithRole_PersistsRoleAndTokenCarriesRoleAndDedicatedAccesses()
+    public async Task CreateUser_WithRole_ResolvesRoleAndDedicatedAccessesFromPostgres()
     {
-        // Arrange
         await using var host = await Fixture.StartHostAsync();
         var role = await CreateRoleAsync(host, "bin:read,write");
         var login = UniqueUsername();
 
-        // Act
-        var user = await CreateUserAsync(host, login, role.Id, "user:read");
+        var created = await CreateUserAsync(host, login, role.Id, "user:read");
 
-        // Assert
-        await using (var scope = host.NewScope())
-        {
-            var stored = await scope.ServiceProvider.GetRequiredService<IUserReadStore>().GetUserById(user.Id);
-            stored.Should().NotBeNull();
-            stored!.RoleId.Should().Be(role.Id);
-        }
-
-        (await TokenAccessesAsync(host, login)).Should().BeEquivalentTo(["bin:read", "bin:write", "user:read"]);
+        await using var scope = host.NewScope();
+        var caller = await scope.ServiceProvider.GetRequiredService<ICallerResolver>().Resolve(created.User.IdentityId);
+        caller.Should().NotBeNull();
+        caller!.Allows("bin", "read").Should().BeTrue();
+        caller.Allows("bin", "write").Should().BeTrue();
+        caller.Allows("user", "read").Should().BeTrue();
     }
 
-    /// <summary>
-    /// Force-deleting a role with an assigned user removes the role, unassigns the user in the database and takes
-    /// the role's accesses from the user's next token while keeping the dedicated ones.
-    /// </summary>
     [Test]
-    public async Task DeleteRole_ForcedWithAssignedUser_UnassignsUserAndTokenLosesRoleAccesses()
+    public async Task DeleteRole_ForcedWithAssignedUser_UnassignsUserAndCallerLosesRoleAccesses()
     {
-        // Arrange
         await using var host = await Fixture.StartHostAsync();
         var role = await CreateRoleAsync(host, "bin:read,write");
         var login = UniqueUsername();
-        var user = await CreateUserAsync(host, login, role.Id, "user:read");
-
-        // Act
-        ErrorOr<Deleted> result;
+        var created = await CreateUserAsync(host, login, role.Id, "user:read");
 
         await using (var scope = host.NewScope())
         {
             var handler = HumansTestHost.Create<DeleteRoleCommandHandler>(scope);
-            result = await handler.Handle(
-                new DeleteRoleCommandRequest { Id = role.Id, Force = true },
-                CancellationToken.None);
+            var result = await handler.Handle(new DeleteRoleCommandRequest { Id = role.Id, Force = true }, CancellationToken.None);
+            result.IsError.Should().BeFalse();
         }
-
-        // Assert
-        result.IsError.Should().BeFalse();
 
         await using (var scope = host.NewScope())
         {
-            var storedRole = await scope.ServiceProvider.GetRequiredService<IRoleReadStore>().GetRoleById(role.Id);
-            var storedUser = await scope.ServiceProvider.GetRequiredService<IUserReadStore>().GetUserById(user.Id);
-
-            storedRole.Should().BeNull();
-            storedUser.Should().NotBeNull();
-            storedUser!.RoleId.Should().BeNull();
+            var caller = await scope.ServiceProvider.GetRequiredService<ICallerResolver>().Resolve(created.User.IdentityId);
+            caller.Should().NotBeNull();
+            caller!.Allows("bin", "read").Should().BeFalse();
+            caller.Allows("user", "read").Should().BeTrue();
         }
-
-        (await TokenAccessesAsync(host, login)).Should().BeEquivalentTo(["user:read"]);
     }
 
-    /// <summary>
-    /// Deleting a user disables its Keycloak identity so sign-in fails; restoring the user enables it again.
-    /// </summary>
     [Test]
-    public async Task DeleteUserThenRestoreUser_TogglesIdentityEnabledAndSignIn()
+    public async Task DeleteUserThenRestoreUser_TogglesKratosIdentityAndRevokesSessions()
     {
-        // Arrange
         await using var host = await Fixture.StartHostAsync();
         var login = UniqueUsername();
-        var user = await CreateUserAsync(host, login, roleId: null, "user:read");
+        var created = await CreateUserAsync(host, login, roleId: null, "user:read");
 
-        // Act
-        ErrorOr<Deleted> deleted;
+        string sessionToken;
+        await using (var scope = host.NewScope())
+        {
+            var authFlow = scope.ServiceProvider.GetRequiredService<IAuthFlowProvider>();
+            var accepted = await authFlow.AcceptInvite(created.Invite!.FlowId, created.Invite.Code);
+            accepted.IsError.Should().BeFalse();
+            (await authFlow.SetPassword(accepted.Value.SessionCredential, Password)).IsError.Should().BeFalse();
+
+            var signedIn = await authFlow.SignInWithPassword(LoginOf(login), Password);
+            signedIn.IsError.Should().BeFalse();
+            sessionToken = signedIn.Value.SessionCredential;
+        }
 
         await using (var scope = host.NewScope())
         {
             var handler = HumansTestHost.Create<DeleteUserCommandHandler>(scope);
-            deleted = await handler.Handle(new DeleteUserCommandRequest { Id = user.Id }, CancellationToken.None);
+            (await handler.Handle(new DeleteUserCommandRequest { Id = created.User.Id }, CancellationToken.None)).IsError.Should().BeFalse();
         }
 
-        // Assert
-        deleted.IsError.Should().BeFalse();
-        (await Fixture.KeycloakAdmin.FindUserAsync(user.IdentityId))!["enabled"]!.GetValue<bool>().Should().BeFalse();
+        var identityAfterDelete = await Fixture.KratosAdmin.GetIdentityAsync(created.User.IdentityId);
+        identityAfterDelete!["state"]!.GetValue<string>().Should().Be("inactive");
 
         await using (var scope = host.NewScope())
         {
-            var tokens = await scope.ServiceProvider.GetRequiredService<IIdentityProvider>()
-                .RequestTokens(LoginOf(login), Password);
+            var authFlow = scope.ServiceProvider.GetRequiredService<IAuthFlowProvider>();
+            (await authFlow.ValidateSession(sessionToken)).IsError.Should().BeTrue();
 
-            tokens.IsError.Should().BeTrue();
-            tokens.FirstError.Code.Should().Be(IdentityErrors.InvalidCredentials.Code);
+            var signIn = await authFlow.SignInWithPassword(LoginOf(login), Password);
+            signIn.IsError.Should().BeTrue();
+            signIn.FirstError.Code.Should().Be(IdentityErrors.InvalidCredentials.Code);
         }
-
-        // Act
-        ErrorOr<RestoreUserCommandResponse> restored;
 
         await using (var scope = host.NewScope())
         {
             var handler = HumansTestHost.Create<RestoreUserCommandHandler>(scope);
-            restored = await handler.Handle(new RestoreUserCommandRequest { Id = user.Id }, CancellationToken.None);
+            (await handler.Handle(new RestoreUserCommandRequest { Id = created.User.Id }, CancellationToken.None)).IsError.Should().BeFalse();
         }
 
-        // Assert
-        restored.IsError.Should().BeFalse();
-        (await Fixture.KeycloakAdmin.FindUserAsync(user.IdentityId))!["enabled"]!.GetValue<bool>().Should().BeTrue();
-        (await TokenAccessesAsync(host, login)).Should().BeEquivalentTo(["user:read"]);
+        var identityAfterRestore = await Fixture.KratosAdmin.GetIdentityAsync(created.User.IdentityId);
+        identityAfterRestore!["state"]!.GetValue<string>().Should().Be("active");
+
+        await using (var scope = host.NewScope())
+        {
+            var authFlow = scope.ServiceProvider.GetRequiredService<IAuthFlowProvider>();
+            var signIn = await authFlow.SignInWithPassword(LoginOf(login), Password);
+            signIn.IsError.Should().BeFalse();
+        }
     }
 }

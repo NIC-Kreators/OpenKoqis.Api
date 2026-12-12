@@ -26,12 +26,4 @@ public static class RoleFeatureErrors
             [RoleIdMetadataKey] = roleId.ToString(),
             [UsersCountMetadataKey] = usersCount,
         });
-
-    /// <summary>
-    /// The role change could not be pushed to the identity provider. Nothing was saved, so the request can be
-    /// repeated. The role id is in the metadata under <see cref="RoleIdMetadataKey"/>.
-    /// </summary>
-    public static Error AccessProjectionFailed(RoleId roleId) => Error.Failure(
-        code: "Role.AccessProjectionFailed",
-        metadata: new Dictionary<string, object> { [RoleIdMetadataKey] = roleId.ToString() });
 }
