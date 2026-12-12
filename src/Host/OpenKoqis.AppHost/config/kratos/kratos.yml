@@ -19,10 +19,7 @@ selfservice:
 
   methods:
     password:
-      enabled: true
-      config:
-        haveibeenpwned_enabled: false
-        min_password_length: 8
+      enabled: false
     passkey:
       enabled: true
       config:
@@ -30,15 +27,29 @@ selfservice:
           display_name: OpenKoqis
           id: localhost
           origins:
+            - http://localhost:3000
             - http://localhost:8080
             - http://localhost:5173
     code:
       enabled: true
-      passwordless_enabled: true
+      passwordless_enabled: false
       config:
         lifespan: 15m
     oidc:
-      enabled: false
+      enabled: true
+      config:
+        providers:
+          - id: telegram
+            provider: generic
+            label: Telegram
+            issuer_url: https://oauth.telegram.org
+            client_id: dev-telegram-client-id
+            client_secret: dev-telegram-client-secret
+            mapper_url: file:///etc/config/kratos/oidc.telegram.jsonnet
+            scope:
+              - openid
+              - profile
+            pkce: auto
     link:
       enabled: false
     totp:

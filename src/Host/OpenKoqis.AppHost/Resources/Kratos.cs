@@ -37,6 +37,9 @@ public static class Kratos
             .WithArgs("-c", "/etc/config/kratos/kratos.yml", "migrate", "sql", "-e", "--yes")
             .WaitFor(kratosDb);
 
+        var telegramClientId = appBuilder.AddParameter("telegram-oidc-client-id");
+        var telegramClientSecret = appBuilder.AddParameter("telegram-oidc-client-secret", secret: true);
+
         var kratos = appBuilder
             .AddContainer("openkoqis-kratos", KratosImage, KratosTag)
             .WithBindMount("./config/kratos", "/etc/config/kratos", isReadOnly: true)
@@ -45,6 +48,8 @@ public static class Kratos
             .WithHttpHealthCheck("/health/ready", endpointName: "public")
             .WithEnvironment("DSN", kratosDsn)
             .WithEnvironment("COURIER_SMTP_CONNECTION_URI", smtpUri)
+            .WithEnvironment("SELFSERVICE_METHODS_OIDC_CONFIG_PROVIDERS_0_CLIENT_ID", telegramClientId)
+            .WithEnvironment("SELFSERVICE_METHODS_OIDC_CONFIG_PROVIDERS_0_CLIENT_SECRET", telegramClientSecret)
             .WithArgs("serve", "-c", "/etc/config/kratos/kratos.yml", "--dev", "--watch-courier")
             .WaitForCompletion(migrate)
             .WaitFor(mailpit);

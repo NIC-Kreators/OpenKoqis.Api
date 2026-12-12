@@ -28,8 +28,9 @@ After any sign-in or invite acceptance, the API sets an `HttpOnly`, `SameSite=La
 5. **Email Code (2-step):**
    - `POST /api/v1/auth/sign-in/code/start` with `{ login }` → `{ flowId }`.
    - `POST /api/v1/auth/sign-in/code/finish` with `{ flowId, login, code }` → cookie set.
-6. **External OIDC (Google / Apple / Customer IdP):**
-   - Navigate browser to `/api/v1/auth/sign-in/oidc/{provider}`.
+6. **External OIDC (Telegram / Google / Apple / Customer IdP):**
+   - Navigate browser to `/api/v1/auth/sign-in/oidc/{provider}` (e.g. `/api/v1/auth/sign-in/oidc/telegram`).
+   - For **Telegram OIDC** (`https://oauth.telegram.org`), configure the bot's OIDC Client ID and Client Secret via Aspire parameters (`telegram-oidc-client-id` and `telegram-oidc-client-secret`) and register the callback URL `https://<public-api-origin>/self-service/methods/oidc/callback/telegram` in `@BotFather` (in local dev, expose `localhost:8080` through an HTTPS tunnel such as ngrok or Cloudflare Tunnel and set `SERVE_PUBLIC_BASE_URL` on Kratos to match).
 
 ---
 
