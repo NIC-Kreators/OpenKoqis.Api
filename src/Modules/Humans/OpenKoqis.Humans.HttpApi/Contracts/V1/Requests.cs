@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace OpenKoqis.Humans.HttpApi.Contracts;
+namespace OpenKoqis.Humans.HttpApi.Contracts.V1;
 
 /// <summary>
 /// Creates the root administrator without handling credentials; returns a one-time invite so the root

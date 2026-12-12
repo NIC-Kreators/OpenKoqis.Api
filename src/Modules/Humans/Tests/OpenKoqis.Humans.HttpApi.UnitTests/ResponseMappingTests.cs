@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using OpenKoqis.Humans.Application.Dto;
 using OpenKoqis.Humans.Domain.Roles;
-using OpenKoqis.Humans.HttpApi.Contracts;
+using OpenKoqis.Humans.HttpApi.Contracts.V1;
 using OpenKoqis.Shared.Kernel.Access;
 using OpenKoqis.Shared.Kernel.Ids;
 

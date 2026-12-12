@@ -11,14 +11,14 @@ using OpenKoqis.Humans.Application.Features.Auth.Queries;
 using OpenKoqis.Humans.Application.Features.Users.Commands;
 using OpenKoqis.Humans.Application.Features.Users.Queries;
 using OpenKoqis.Humans.Application.Services.Errors;
-using OpenKoqis.Humans.HttpApi.Contracts;
+using OpenKoqis.Humans.HttpApi.Contracts.V1;
 using OpenKoqis.Humans.HttpApi.RootSetup;
 using OpenKoqis.Humans.Infrastructure.Authentication;
 using OpenKoqis.Humans.Infrastructure.Kratos;
 using OpenKoqis.Shared.HttpApi.Authorization;
 using OpenKoqis.Shared.HttpApi.Results;
 
-namespace OpenKoqis.Humans.HttpApi.Endpoints;
+namespace OpenKoqis.Humans.HttpApi.Endpoints.V1;
 
 internal static class AuthEndpoints
 {

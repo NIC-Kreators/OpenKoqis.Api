@@ -5,7 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OpenKoqis.Humans.Application.Authorization;
-using OpenKoqis.Humans.HttpApi.Endpoints;
+using OpenKoqis.Humans.HttpApi.Endpoints.V1;
 using OpenKoqis.Humans.HttpApi.Resources;
 using OpenKoqis.Humans.HttpApi.RootSetup;
 using OpenKoqis.Humans.Infrastructure;

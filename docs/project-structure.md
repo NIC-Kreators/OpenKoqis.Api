@@ -136,8 +136,25 @@ Adapters for the shared ports: the Redis-protocol (Garnet) lock manager and its 
 
 Web-layer plumbing every module's `HttpApi` project repeats otherwise: caller authorization (`RequireAccess` and
 `RequireCaller` endpoint conventions, backed by a handler that resolves the caller per request and evaluates
-`Access`), error-to-problem-details mapping, error localization, the `/api/v1` route group, `PageQuery` /
-`PageResponse<T>`, and the OpenAPI bearer scheme.
+`Access`), error-to-problem-details mapping, error localization, unified major API versioning
+(`ApiVersions`, `IApiVersionCatalog`, `MapApiV1`/`MapApiVersion`/`MapApiVersions`, `GET /api/versions`, deprecation
+and sunset headers, localized `ApiVersion.*` problem details), `PageQuery` / `PageResponse<T>`, and per-version
+OpenAPI documents (`/openapi/v1.json`, …) with the bearer security scheme.
+
+#### API versioning
+
+- **Unified major versions via URL segment:** All modules share a single host-wide major version timeline
+  (`ApiVersions.All`: `v1`, `v2`, …) routed at `/api/v{version:apiVersion}/...` using `Asp.Versioning.Http`. Additive,
+  backward-compatible changes evolve inside `v1`; breaking changes introduce `v2`.
+- **Multi-version coexistence & sunset lifecycle:** Adding `v2` is a single entry in `ApiVersions.All` (and optionally
+  marking `v1` as `ApiVersionStatus.Deprecated` with `DeprecatedAt`, `SunsetAt`, and `MigrationGuide`). That single
+  declaration drives `api-supported-versions` / `api-deprecated-versions`, RFC 9745 `Deprecation`, RFC 8594 `Sunset`
+  and `Link` headers, `GET /api/versions`, and per-version OpenAPI/Scalar documents (`/openapi/v1.json`,
+  `/openapi/v2.json`). Unchanged endpoints can be mapped to both `v1` and `v2` with `MapApiVersions(V1, V2)` so `v2`
+  clients stay exclusively on `/api/v2/...`.
+- **Module layout:** Each module's `HttpApi` isolates wire contracts and endpoint mappings in version-first folders
+  (`Endpoints/V1/*`, `Contracts/V1/*`), keeping shared helpers at `Endpoints/` root and `Application`/`Domain`
+  version-agnostic. Legacy unversioned MVC controllers are excluded from versioned OpenAPI documents.
 
 #### Errors and localization
 

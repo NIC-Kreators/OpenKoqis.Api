@@ -4,6 +4,7 @@ using OpenKoqis.Server.Extensions;
 using OpenKoqis.Server.Mqtt;
 using OpenKoqis.Shared.HttpApi;
 using OpenKoqis.Shared.HttpApi.OpenApi;
+using OpenKoqis.Shared.HttpApi.Versioning;
 using OpenKoqis.Shared.Infrastructure;
 using Serilog;
 
@@ -44,6 +45,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.AddScalar();
+app.MapApiVersionDiscovery();
 app.MapControllers();
 app.MapHumans();
 

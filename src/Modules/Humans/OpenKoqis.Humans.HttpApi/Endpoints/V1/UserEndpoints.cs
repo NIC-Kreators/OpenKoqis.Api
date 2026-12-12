@@ -7,13 +7,13 @@ using OpenKoqis.Humans.Application.Authorization;
 using OpenKoqis.Humans.Application.Features.Users.Commands;
 using OpenKoqis.Humans.Application.Features.Users.Queries;
 using OpenKoqis.Humans.Domain.Roles;
-using OpenKoqis.Humans.HttpApi.Contracts;
+using OpenKoqis.Humans.HttpApi.Contracts.V1;
 using OpenKoqis.Shared.HttpApi.Authorization;
 using OpenKoqis.Shared.HttpApi.Results;
 using OpenKoqis.Shared.HttpApi.Routing;
 using OpenKoqis.Shared.Kernel.Ids;
 
-namespace OpenKoqis.Humans.HttpApi.Endpoints;
+namespace OpenKoqis.Humans.HttpApi.Endpoints.V1;
 
 internal static class UserEndpoints
 {

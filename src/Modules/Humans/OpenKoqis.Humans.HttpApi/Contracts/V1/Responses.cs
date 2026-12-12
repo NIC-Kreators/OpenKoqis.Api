@@ -2,7 +2,7 @@ using System.Text.Json;
 using OpenKoqis.Humans.Application.Dto;
 using OpenKoqis.Shared.Kernel.Access;
 
-namespace OpenKoqis.Humans.HttpApi.Contracts;
+namespace OpenKoqis.Humans.HttpApi.Contracts.V1;
 
 /// <summary>
 /// A one-time invite allowing the user to accept it and configure their own credentials.
