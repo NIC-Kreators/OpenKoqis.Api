@@ -3,7 +3,7 @@
 ## 📂 Project Layout
 
 * `src/Host/OpenKoqis.Server` — the web host (ASP.NET Core): `Program.cs`, the legacy MongoDB controllers, MQTT ingestion
-* `src/Host/OpenKoqis.AppHost` — the Aspire orchestrator used for local development (see below); its `config/` folder holds the Keycloak realm (`config/keycloak/`) and the Mosquitto configuration (`config/mosquitto/`)
+* `src/Host/OpenKoqis.AppHost` — the Aspire orchestrator used for local development (see below); its `config/` folder holds the Ory Kratos configuration (`config/kratos/`) and the Mosquitto configuration (`config/mosquitto/`)
 * `src/Host/OpenKoqis.ServiceDefaults` — shared OpenTelemetry/health-check/resilience wiring, referenced by the host
 * `src/Modules/{Module}/` — one folder per module: `Domain`, `Application`, `Infrastructure`, `HttpApi`, and `Tests/` (currently Humans)
 * `src/Shared/` — `Shared.Kernel`, `Shared.Application`, `Shared.Infrastructure`, `Shared.HttpApi`, and `Tests/`
@@ -33,7 +33,7 @@ This is the way to run the project day-to-day. The section below on container bu
    ```
    The usernames default to `develop_admin` for both (see `src/Host/OpenKoqis.AppHost/appsettings.json`); override `Parameters:mongo-username` / `Parameters:postgres-username` the same way if needed.
 
-   Nothing else needs configuring: the Keycloak client secret (`keycloak-client-secret`) is generated on first run, persisted, and shared between Keycloak and the host.
+   Optional: if you want to test Telegram OIDC locally, set `Parameters:telegram-oidc-client-id` and `Parameters:telegram-oidc-client-secret` in AppHost user-secrets (defaults to placeholder values otherwise).
 
 ### Running the app WITH infrastructure
 Open the solution in your IDE (Rider/VS/VS Code) and run the `OpenKoqis.AppHost` project.
@@ -42,10 +42,10 @@ Prefer the terminal? Install the [Aspire CLI](https://aspire.dev/docs/cli/instal
 
 This starts:
 * `OpenKoqis.AppHost` — the orchestrator, which starts and wires together everything below
-* `OpenKoqis.Server` — the web host, running directly (not containerized) for fast iteration/hot reload; it waits for Postgres and Keycloak and applies the Humans migrations on startup
-* PostgreSQL — as a container; each module owns a schema in it
-* Keycloak — as a container, importing the `openkoqis` realm from `src/Host/OpenKoqis.AppHost/config/keycloak/`
-* Garnet (Redis-compatible store) — as a container, used for distributed locks
+* `OpenKoqis.Server` — the web host, running directly (not containerized) for fast iteration/hot reload; it waits for Postgres and Ory Kratos and applies the Humans migrations on startup
+* PostgreSQL — as a container; each module owns a schema in it (and Ory Kratos uses its own `kratos` database)
+* Ory Kratos (+ one-shot migrator) & Mailpit — as containers, configured from `src/Host/OpenKoqis.AppHost/config/kratos/` (Mailpit UI on `:8025` captures local auth emails)
+* Garnet (Redis-compatible store) — as a container, used for distributed locks, opaque web sessions, and ephemeral auth flow state
 * MongoDB — as a container, with a persistent data volume; used by the legacy controllers
 * Mosquitto (MQTT broker) — as a container, using the config under `src/Host/OpenKoqis.AppHost/config/mosquitto/`
 
@@ -55,7 +55,7 @@ The AppHost prints a link to the **Aspire dashboard**, where you can see logs, t
 
 ### Creating the root administrator
 
-While no root user exists, the host logs a one-time setup token at startup (or uses `Humans:RootSetup:Token` when it is set). Send it as `SetupToken` in `POST /api/v1/auth/root` to create the root account; the interactive API reference is at `/docs` in Development.
+While no root user exists, the host logs a one-time setup token at startup (or uses `Humans:RootSetup:Token` when it is set). Send it as `SetupToken` in `POST /api/v1/auth/root` to create the root account and receive a one-time invite for setting up credentials; the interactive API reference is at `/api/docs` in Development.
 
 ## 🧪 Tests
 
@@ -65,7 +65,7 @@ Test projects live under `src/**/Tests/` and use [TUnit](https://tunit.dev). Run
 dotnet run --project src/Modules/Humans/Tests/OpenKoqis.Humans.Domain.UnitTests
 ```
 
-The `*.IntegrationTests` projects start PostgreSQL, Keycloak, or Garnet through Testcontainers and need Docker running.
+The `*.IntegrationTests` projects start PostgreSQL, Ory Kratos, Mailpit, or Garnet through Testcontainers and need Docker running.
 
 ## ✅ Code Style & Pre-commit Hooks
 
@@ -78,7 +78,7 @@ If a commit is rejected, it means `dotnet format` found style violations; re-sta
 This project leverages native .NET container support. You do not need a `Dockerfile` to build or package this application into a container image.
 
 ### Prerequisites
-* [.NET 10.0 SDK](https://dotnet.microsoft.com/download) (or newer)
+* [.NET 11.0 SDK](https://dotnet.microsoft.com/download) (or newer)
 * [Docker Desktop](https://docker.com) or a running Docker daemon
 
 ### How to Build the Container Image

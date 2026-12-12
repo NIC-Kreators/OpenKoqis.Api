@@ -2,6 +2,9 @@ using ErrorOr;
 
 namespace OpenKoqis.Shared.Application.Dto;
 
+/// <summary>
+/// Validated 1-based pagination parameters (<see cref="Page"/> and <see cref="PageSize"/>).
+/// </summary>
 public readonly record struct PaginatedRequestDto
 {
     public const uint DefaultPageSize = 20;
@@ -18,6 +21,9 @@ public readonly record struct PaginatedRequestDto
         (_page, _pageSize) = (page, pageSize);
     }
 
+    /// <summary>
+    /// Creates a validated <see cref="PaginatedRequestDto"/>, rejecting zero page numbers or out-of-range page sizes.
+    /// </summary>
     public static ErrorOr<PaginatedRequestDto> Create(uint page, uint pageSize)
     {
         if (page == 0)

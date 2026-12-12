@@ -3,8 +3,14 @@ using Scalar.AspNetCore;
 
 namespace OpenKoqis.Server.Extensions;
 
+/// <summary>
+/// OpenAPI and Scalar API reference registration helpers for <c>OpenKoqis.Server</c>.
+/// </summary>
 public static class ScalarExtensions
 {
+    /// <summary>
+    /// Maps per-version OpenAPI endpoints and the Scalar UI at <c>/api/docs</c> in Development.
+    /// </summary>
     public static WebApplication AddScalar(this WebApplication app)
     {
         if (app.Environment.IsDevelopment())

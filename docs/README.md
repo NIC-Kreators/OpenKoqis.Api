@@ -49,9 +49,20 @@ doesn't.
 
 ## Contents
 
-| Document                                         | Covers                                                                                                                                        |
-|--------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
-| [domain-model.md](domain-model.md)               | Bounded contexts, aggregates, relationships                                                                                                   |
-| [data-model.md](data-model.md)                   | Field-level entity and value object reference                                                                                                 |
-| [project-structure.md](project-structure.md)     | Solution layout, project boundaries, dependencies                                                                                             |
-| [device-provisioning.md](device-provisioning.md) | Flashing and registering devices: flow, hardware, API and CLI contracts; also as a page, [device-provisioning.html](device-provisioning.html) |
+| Document                                             | Covers                                                                                                                                        |
+|------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| [domain-model.md](domain-model.md)                   | Bounded contexts, aggregates, relationships                                                                                                   |
+| [data-model.md](data-model.md)                       | Field-level entity and value object reference                                                                                                 |
+| [project-structure.md](project-structure.md)         | Solution layout, project boundaries, dependencies                                                                                             |
+| [auth-webclient-guide.md](auth-webclient-guide.md)   | Web client authentication integration guide (`/api/v1/auth/*`, cookies, passkey/password/OIDC, credential management)                         |
+| [device-provisioning.md](device-provisioning.md)     | Flashing and registering devices: flow, hardware, API and CLI contracts; also as a page, [device-provisioning.html](device-provisioning.html) |
+
+## Module documentation
+
+Implementation-level READMEs live alongside each module's code:
+
+| Module | README |
+|--------|--------|
+| Humans | [src/Modules/Humans/README.md](../src/Modules/Humans/README.md) — users, roles, Ory Kratos authentication architecture, sessions, OIDC, authorization |
+| Shared | [src/Shared/README.md](../src/Shared/README.md) — kernel primitives, distributed locks, caller authorization, error localization, API versioning |
+| Host   | [src/Host/README.md](../src/Host/README.md) — composition root (`OpenKoqis.Server`), Aspire orchestration (`OpenKoqis.AppHost`), service defaults |

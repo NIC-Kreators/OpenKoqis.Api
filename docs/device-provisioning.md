@@ -37,13 +37,12 @@ flowchart LR
     Cli["openkoqis CLI<br/>provisioning bench"]
     Api["OpenKoqis API"]
     Dashboard["Dashboard"]
-    Keycloak["Keycloak"]
+    Kratos["Ory Kratos<br/>(internal)"]
     Broker["MQTT broker<br/>Mosquitto"]
 
     Device <-- "USB serial: flash, config" --> Cli
-    Cli <-- "HTTPS" --> Api
-    Cli -- "device-code login" --> Keycloak
-    Api -- "validates tokens" --> Keycloak
+    Cli <-- "HTTPS (Bearer session)" --> Api
+    Api -- "auth flows & session validation" --> Kratos
     Api -- "SignalR: live events" --> Dashboard
     Device -- "MQTT, own login" --> Broker
     Api -- "subscribes devices/+/#, manages logins" --> Broker
@@ -65,8 +64,8 @@ sequenceDiagram
 
     rect rgba(128,128,128,0.08)
     Note over C,A: Once per operator
-    C->>A: login (OAuth device code via Keycloak)
-    A-->>C: access + refresh token
+    C->>A: login (/api/v1/auth/* via Ory Kratos)
+    A-->>C: session token (Bearer)
     C->>A: GET connectivity profiles, firmware releases
     A-->>C: profiles, releases
     end
@@ -320,14 +319,15 @@ device without a further request.
 
 ### API-06 — CLI sign-in · MUST
 
-Keycloak has a public client, `openkoqis-cli`, with the OAuth 2.0 Device Authorization Grant enabled. The CLI sends
+The CLI authenticates through the OpenKoqis API (`/api/v1/auth/*`, backed by internal Ory Kratos) and sends the
+returned session token in `Authorization: Bearer <token>` on subsequent requests. The CLI also sends
 `X-Provisioning-Station` on every request; the API records it, with the operator, on everything the request creates.
 
 ### API-07 — Published contract · MUST
 
-Every API release publishes its OpenAPI document as a release artifact, and `GET /api/version` returns the running
-version. Breaking changes to the endpoints in API-01 bump the major version, because a separately released CLI depends
-on them.
+Every API release publishes its OpenAPI document (`/openapi/v1.json`, …) as a release artifact, and `GET /api/versions`
+returns the supported and deprecated API versions. Breaking changes to the endpoints in API-01 bump the major version,
+because a separately released CLI depends on them.
 
 ### API-08 — Firmware storage · SHOULD
 
@@ -507,6 +507,6 @@ Markers: ⚪ planned · 🟡 partial, diverges from this document · 🟢 matche
 | Broker logins and ACLs          | ⚪     | Mosquitto runs with `allow_anonymous true`                                       |
 | Sensorium ingestion             | 🟡     | `MqttClientService` exists but is never started; topics are not `devices/{id}/…` |
 | Live events                     | ⚪     |                                                                                  |
-| Published OpenAPI contract      | ⚪     |                                                                                  |
-| `openkoqis-cli` Keycloak client | ⚪     | Keycloak not integrated                                                          |
-| `openkoqis` CLI                 | ⚪     | Separate repository, `OpenKoqis.Cli`                                             |
+| Published OpenAPI contract      | 🟡     | Per-version `/openapi/v1.json` and `GET /api/versions` exist; release artifact pending |
+| CLI auth via `/api/v1/auth/*`   | 🟢     | Ory Kratos behind the API supports `Authorization: Bearer <sessionToken>`              |
+| `openkoqis` CLI                 | ⚪     | Separate repository, `OpenKoqis.Cli`                                                   |

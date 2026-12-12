@@ -4,6 +4,9 @@ using OpenKoqis.Humans.Application.Services;
 
 namespace OpenKoqis.Humans.Application.Features.Auth.Commands;
 
+/// <summary>
+/// Revokes an active session credential in the identity provider.
+/// </summary>
 public class SignOutCommandRequest : ICommand<ErrorOr<Success>>
 {
     public required string SessionCredential { get; init; }

@@ -202,9 +202,9 @@ Holds `Program.cs`, configuration, and nothing else. No business logic ever land
 
 ### `OpenKoqis.AppHost`
 
-Aspire orchestration: Postgres, Keycloak, the MQTT broker, the TimeMachine store, the RouteEngine process, and the API
-itself, wired together with their connection strings and dependencies. Development and deployment topology — no domain
-code.
+Aspire orchestration: Postgres, Ory Kratos (with Mailpit for local SMTP capture), Garnet, the MQTT broker, the
+TimeMachine store, the RouteEngine process, and the API itself, wired together with their connection strings and
+dependencies. Development and deployment topology — no domain code.
 
 ### `OpenKoqis.ServiceDefaults`
 
@@ -248,15 +248,15 @@ point of this layout; untested boundaries are just a folder convention.
 | `Shared.Kernel`             | 🟡     | No coordinate types yet                                                                   |
 | `Shared.Application`        | 🟢     | Unit of work, lock manager, `Caller` and `ICallerResolver`, pagination DTOs               |
 | `Shared.Infrastructure`     | 🟢     | Lock manager over Garnet                                                                  |
-| `Shared.HttpApi`            | 🟢     | Caller authorization, problem details, `/api/v1` group, pagination, OpenAPI bearer scheme |
-| Humans module               | 🟢     | `Domain`, `Application`, `Infrastructure`, `HttpApi`; wired into the host                 |
-| Geography module            | ⚪     |                                                                                           |
-| BinVentory module           | ⚪     |                                                                                           |
-| Sensorium module            | ⚪     |                                                                                           |
-| TimeMachine module          | ⚪     |                                                                                           |
-| TruckBrain module           | ⚪     |                                                                                           |
-| ChipTune module             | ⚪     |                                                                                           |
-| `OpenKoqis.Server`          | 🟡     | `src/Host/OpenKoqis.Server`: legacy MongoDB controllers, MQTT, the Humans module          |
-| `OpenKoqis.AppHost`         | 🟡     | `src/Host/OpenKoqis.AppHost`: Mongo, Mosquitto, Postgres, Keycloak, Garnet                |
+| `Shared.HttpApi`            | 🟢     | Caller authorization, localized problem details (`en`/`ru`/`kk`), API versioning (`/api/v1`, `/api/versions`), pagination, per-version OpenAPI/Scalar |
+| Humans module               | 🟢     | `Domain`, `Application`, `Infrastructure`, `HttpApi`; wired into the host                                                                             |
+| Geography module            | ⚪     |                                                                                                                                                       |
+| BinVentory module           | ⚪     |                                                                                                                                                       |
+| Sensorium module            | ⚪     |                                                                                                                                                       |
+| TimeMachine module          | ⚪     |                                                                                                                                                       |
+| TruckBrain module           | ⚪     |                                                                                                                                                       |
+| ChipTune module             | ⚪     |                                                                                                                                                       |
+| `OpenKoqis.Server`          | 🟡     | `src/Host/OpenKoqis.Server`: legacy MongoDB controllers, MQTT, configurable CORS, Scalar at `/api/docs`, the Humans module                           |
+| `OpenKoqis.AppHost`         | 🟡     | `src/Host/OpenKoqis.AppHost`: Mongo, Mosquitto, Postgres, Ory Kratos (+ Mailpit), Garnet                                                              |
 | `OpenKoqis.ServiceDefaults` | 🟢     | `src/Host/OpenKoqis.ServiceDefaults`                                                      |
 | Architecture tests          | ⚪     | Humans and `Shared` have unit and integration tests; no architecture tests                |

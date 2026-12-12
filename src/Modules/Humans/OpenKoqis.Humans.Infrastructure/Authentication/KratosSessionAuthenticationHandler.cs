@@ -8,9 +8,19 @@ using OpenKoqis.Humans.Infrastructure.Kratos;
 
 namespace OpenKoqis.Humans.Infrastructure.Authentication;
 
+/// <summary>
+/// Default constants used by the Kratos session authentication scheme.
+/// </summary>
 public static class KratosSessionAuthenticationDefaults
 {
+    /// <summary>
+    /// Name of the ASP.NET Core authentication scheme backed by Ory Kratos sessions.
+    /// </summary>
     public const string AuthenticationScheme = "KratosSession";
+
+    /// <summary>
+    /// <see cref="Microsoft.AspNetCore.Http.HttpContext.Items"/> key holding the resolved Kratos session credential for the current request.
+    /// </summary>
     public const string SessionCredentialItemKey = "Humans.KratosSessionCredential";
 }
 

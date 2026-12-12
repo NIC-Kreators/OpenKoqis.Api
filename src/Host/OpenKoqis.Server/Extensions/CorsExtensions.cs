@@ -1,7 +1,13 @@
 namespace OpenKoqis.Server.Extensions;
 
+/// <summary>
+/// CORS registration helpers for <c>OpenKoqis.Server</c>.
+/// </summary>
 public static class CorsExtensions
 {
+    /// <summary>
+    /// Registers the default CORS policy from <c>Cors:AllowedOrigins</c>, enabling credentials for configured origins.
+    /// </summary>
     public static IServiceCollection AddOpenKoqisCors(
         this IServiceCollection services,
         IConfiguration configuration)

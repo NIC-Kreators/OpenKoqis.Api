@@ -5,6 +5,9 @@ using OpenKoqis.Humans.Application.Features.Users;
 
 namespace OpenKoqis.Humans.Application.Features.Auth.Queries;
 
+/// <summary>
+/// Queries whether the initial root administrator account has been configured.
+/// </summary>
 public class GetRootSetupStatusQueryRequest : IQuery<ErrorOr<RootSetupStatusDto>>;
 
 /// <summary>

@@ -8,6 +8,10 @@ namespace OpenKoqis.Humans.Infrastructure.Kratos;
 /// </summary>
 public sealed class KratosOidcCallbackProxy(IHttpClientFactory httpClientFactory)
 {
+    /// <summary>
+    /// Forwards the incoming external OIDC callback request for <paramref name="provider"/> to internal Kratos
+    /// and relays its cookies, redirect, or content response back to the caller.
+    /// </summary>
     public async Task<IResult> ForwardAsync(string provider, HttpContext httpContext, CancellationToken ct)
     {
         var client = httpClientFactory.CreateClient(KratosHttpHelpers.PublicClientName);

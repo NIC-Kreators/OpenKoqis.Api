@@ -4,6 +4,9 @@ using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Application.Dto;
 
+/// <summary>
+/// Application-layer projection of a <see cref="User"/> including profile, role, and dedicated access details.
+/// </summary>
 public record UserDto
 {
     public required UserId Id { get; init; }

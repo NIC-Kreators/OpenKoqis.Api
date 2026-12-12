@@ -6,12 +6,18 @@ using OpenKoqis.Humans.Application.Services.Errors;
 
 namespace OpenKoqis.Humans.Application.Features.Auth.Commands;
 
+/// <summary>
+/// Starts a browser external OIDC sign-in flow for the specified provider.
+/// </summary>
 public class StartOidcSignInCommandRequest : ICommand<ErrorOr<OidcStartDto>>
 {
     public required string ProviderId { get; init; }
     public required Uri ReturnTo { get; init; }
 }
 
+/// <summary>
+/// Starts an external OIDC browser redirect flow via <see cref="IAuthFlowProvider"/>.
+/// </summary>
 public class StartOidcSignInCommandHandler(IAuthFlowProvider authFlowProvider)
     : ICommandHandler<StartOidcSignInCommandRequest, ErrorOr<OidcStartDto>>
 {
@@ -26,12 +32,18 @@ public class StartOidcSignInCommandHandler(IAuthFlowProvider authFlowProvider)
     }
 }
 
+/// <summary>
+/// Completes a browser external OIDC sign-in flow after the provider redirects back through the callback path.
+/// </summary>
 public class CompleteOidcSignInCommandRequest : ICommand<ErrorOr<AuthSessionDto>>
 {
     public required string StateId { get; init; }
     public required string ReturnToCode { get; init; }
 }
 
+/// <summary>
+/// Exchanges the OIDC state and return code for a session via <see cref="IAuthFlowProvider"/>.
+/// </summary>
 public class CompleteOidcSignInCommandHandler(IAuthFlowProvider authFlowProvider)
     : ICommandHandler<CompleteOidcSignInCommandRequest, ErrorOr<AuthSessionDto>>
 {
@@ -46,6 +58,9 @@ public class CompleteOidcSignInCommandHandler(IAuthFlowProvider authFlowProvider
     }
 }
 
+/// <summary>
+/// Signs in a native mobile client using an external OIDC ID token.
+/// </summary>
 public class SignInWithOidcIdTokenCommandRequest : ICommand<ErrorOr<AuthSessionDto>>
 {
     public required string ProviderId { get; init; }
@@ -53,6 +68,9 @@ public class SignInWithOidcIdTokenCommandRequest : ICommand<ErrorOr<AuthSessionD
     public string? Nonce { get; init; }
 }
 
+/// <summary>
+/// Authenticates a native mobile client's OIDC ID token via <see cref="IAuthFlowProvider"/>.
+/// </summary>
 public class SignInWithOidcIdTokenCommandHandler(IAuthFlowProvider authFlowProvider)
     : ICommandHandler<SignInWithOidcIdTokenCommandRequest, ErrorOr<AuthSessionDto>>
 {

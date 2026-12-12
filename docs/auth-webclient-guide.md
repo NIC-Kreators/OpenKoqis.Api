@@ -2,7 +2,9 @@
 
 All browser authentication goes strictly through the OpenKoqis API (`/api/v1/auth/*`). The web client never talks to Ory Kratos directly.
 
-After any sign-in or invite acceptance, the API sets an `HttpOnly`, `SameSite=Lax` opaque session cookie (`openkoqis_session`). Send `credentials: "include"` on all `fetch` calls — Vue never needs to store or read a session token.
+After any sign-in or invite acceptance, the API sets an `HttpOnly` opaque session cookie (`openkoqis_session`, `SameSite=Lax` by default or `SameSite=None; Secure` in Development over HTTPS for cross-origin frontends). Send `credentials: "include"` on all `fetch` calls — Vue never needs to store or read a session token.
+
+> For the backend authentication and authorization architecture (Ory Kratos gateway, Garnet session store, OIDC callback proxy, `Caller` resolution, and access glob matching), see [src/Modules/Humans/README.md](../src/Modules/Humans/README.md).
 
 ---
 

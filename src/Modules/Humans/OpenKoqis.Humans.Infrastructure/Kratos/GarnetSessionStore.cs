@@ -9,8 +9,19 @@ namespace OpenKoqis.Humans.Infrastructure.Kratos;
 /// </summary>
 public interface ISessionStore
 {
+    /// <summary>
+    /// Stores <paramref name="sessionCredential"/> under a newly generated opaque session ID and returns that ID.
+    /// </summary>
     Task<string> CreateAsync(string sessionCredential, CancellationToken ct = default);
+
+    /// <summary>
+    /// Looks up the Kratos session credential associated with <paramref name="opaqueSessionId"/>, or <c>null</c> if absent or expired.
+    /// </summary>
     Task<string?> GetAsync(string opaqueSessionId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Deletes the stored mapping for <paramref name="opaqueSessionId"/>.
+    /// </summary>
     Task DeleteAsync(string opaqueSessionId, CancellationToken ct = default);
 }
 

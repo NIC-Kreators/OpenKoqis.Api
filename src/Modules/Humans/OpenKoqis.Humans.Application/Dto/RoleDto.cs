@@ -3,6 +3,9 @@ using OpenKoqis.Shared.Kernel.Ids;
 
 namespace OpenKoqis.Humans.Application.Dto;
 
+/// <summary>
+/// Application-layer projection of a <see cref="Role"/> and its bundled accesses.
+/// </summary>
 public record RoleDto
 {
     public required RoleId Id { get; init; }

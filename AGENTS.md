@@ -5,7 +5,7 @@ Orientation for working in this repository **as it currently is**.
 This file describes what exists in `src/` today. It is not a specification, and it is expected to go stale between
 refactors — if it contradicts the code, the file is wrong and should be updated.
 
-The **target** state is specified in [`docs/`](docs/README.md): a modular monolith over Postgres with Keycloak,
+The **target** state is specified in [`docs/`](docs/README.md): a modular monolith over Postgres with Ory Kratos,
 per-module `Domain`/`Application`/`Infrastructure`/`HttpApi` projects. `Shared` and the Humans module follow it; the
 Bins, Alerts, CleaningLogs and ShiftLogs code is still the legacy MongoDB layers. When writing new code, follow the
 Humans module and check [`docs/project-structure.md`](docs/project-structure.md) — not the legacy patterns.
@@ -176,7 +176,7 @@ Host pieces:
   the topic as `topic.Split('/')[1]`.
 - `Extensions/DbExtension.AddDbContext()` — binds `MongoOptions` from `MongoSettings`, registers `IMongoClient`,
   `IMongoDatabase` and `MongoDbService`, the latter largely bypassed since handlers resolve `IMongoDatabase` themselves.
-- `Extensions/ScalarExtensions` — in Development, maps OpenAPI and Scalar at `/docs` with the bearer scheme.
+- `Extensions/ScalarExtensions` — in Development, maps per-version OpenAPI (`/openapi/{documentName}.json`) and Scalar at `/api/docs` with the bearer scheme.
 - Serilog via `UseSerilogRequestLogging()`, configured from `appsettings.json`.
 
 `FluentValidation.DependencyInjectionExtensions` is referenced by `OpenKoqis.Application` but no validators exist.

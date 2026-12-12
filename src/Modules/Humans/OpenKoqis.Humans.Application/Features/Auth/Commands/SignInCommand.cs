@@ -7,6 +7,9 @@ using OpenKoqis.Humans.Domain.Users.Types;
 
 namespace OpenKoqis.Humans.Application.Features.Auth.Commands;
 
+/// <summary>
+/// Signs a user in with a login and password.
+/// </summary>
 public class SignInCommandRequest : ICommand<ErrorOr<AuthSessionDto>>
 {
     public required string Login { get; init; }

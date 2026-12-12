@@ -18,5 +18,8 @@ public interface IEntityId<TSelf, TValue> : IEntityId<TSelf>
     where TSelf : struct, IEntityId<TSelf, TValue>
     where TValue : IEquatable<TValue>
 {
+    /// <summary>
+    /// The underlying identifier value.
+    /// </summary>
     TValue Value { get; }
 }

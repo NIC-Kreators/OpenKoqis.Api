@@ -173,7 +173,7 @@ What a user signs in with. Abstract, with exactly three kinds; `Login.Parse` pic
 | `Username`    | otherwise          | Trimmed, lowercased; `3`–`64` of `a-z0-9._-`, see below  |
 
 A `Username` starts with a letter and ends with a letter or digit. It accepts names that come from LDAP or other
-applications, such as `john.doe`, and fits Keycloak's own username limits. Starting with a letter keeps a phone number
+applications, such as `john.doe`. Starting with a letter keeps a phone number
 typed without its `+` from passing as a username.
 
 The kind is part of equality, so a username and an email with the same text are never equal.
@@ -194,7 +194,7 @@ when both its resource and its full permission set match.
 
 ### `User`
 
-Authentication is delegated to **Keycloak**. The domain stores no credential of any kind — no password, no hash, no
+Authentication is delegated to **Ory Kratos**. The domain stores no credential of any kind — no password, no hash, no
 salt — so there is nothing here to verify against and nothing to leak.
 
 | Field             | Type                   | Notes                                                         |
@@ -203,9 +203,9 @@ salt — so there is nothing here to verify against and nothing to leak.
 | `Login`           | `Login`                | What the user signs in with                                   |
 | `Email`           | `Email?`               | Contact email; defaults to `Login` when it is an `Email`      |
 | `PhoneNumber`     | `PhoneNumber?`         | Contact phone; defaults to `Login` when it is a `PhoneNumber` |
-| `IdentityId`      | `string`               | The Keycloak subject this user maps to; `1`–`2048` chars      |
+| `IdentityId`      | `string`               | The Ory Kratos identity id this user maps to; `1`–`2048` chars |
 | `Name`            | `HumanName`            | Friendly display name                                         |
-| `RoleId`          | `Guid?`                | → `Role`. Moves to Keycloak if roles are managed there        |
+| `RoleId`          | `Guid?`                | → `Role`                                                      |
 | `DedicatedAccess` | `IReadOnlySet<Access>` | Grants specific to this user; `1`+ for a non-root user        |
 | `LocationId`      | `Guid?`                | → `Location`                                                  |
 | `IsRoot`          | `bool`                 | Bypasses the access check entirely                            |
@@ -522,11 +522,11 @@ Markers: ⚪ planned · 🟡 partial, diverges from this document · 🟢 matche
 |---------------------------------------|--------|------------------------------------------|
 | `Latitude` / `Longitude` / `GeoPoint` | ⚪     | Coordinates are loose primitives         |
 | `Entity` / `ValueObject` / rules      | 🟢     |                                          |
-| `Resource` / `IResourceCatalog`       | 🟡     | No `ModuleName`; no module catalogs yet  |
-| `Access`                              | 🟢     |                                          |
-| `HumanName` / `Login`                 | 🟢     |                                          |
-| `Role`                                | 🟢     | Persisted in Postgres (`humans.roles`)   |
-| `User`                                | 🟡     | Persisted; soft deletes are never purged |
+| `Resource` / `IResourceCatalog`       | 🟡     | `HumansResourceCatalog` registered; no `ModuleName` yet |
+| `Access`                              | 🟢     | Supports `*` glob matching on resource and permission   |
+| `HumanName` / `Login`                 | 🟢     |                                                         |
+| `Role`                                | 🟢     | Persisted in Postgres (`humans.roles`)                  |
+| `User`                                | 🟡     | Persisted in Postgres (`humans.users`); no purge job yet|
 | `Location`                            | ⚪     |                                          |
 | `FillLevel` / `BinTelemetry`          | 🟡     | Present, not modelled as value objects   |
 | `BinVolume`                           | ⚪     |                                          |

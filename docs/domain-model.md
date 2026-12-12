@@ -21,7 +21,7 @@ four of them are required for the system to function.
 
 | Context | Status | Holds |
 | --- | --- | --- |
-| **Humans** | core | `Role`, `User`, `Identity` (Keycloak) |
+| **Humans** | core | `Role`, `User`, `Identity` (Ory Kratos) |
 | **BinVentory** | core | `Bin`, `BinGroup`, `Device`, `BinInstall` |
 | **Sensorium** | core | No aggregates — the ingestion pipeline |
 | **TruckBrain** | core | `RouteEngine`, `Route` |
@@ -171,28 +171,28 @@ classDiagram
 
 ## Humans (core)
 
-**`Identity`** — Authentication, delegated to **Keycloak**. The domain stores no
+**`Identity`** — Authentication, delegated to **Ory Kratos**. The domain stores no
 credential of any kind; `User` keeps only the profile and authorization data that
-belong to this system, linked to a Keycloak subject.
+belong to this system, linked to a Kratos identity id.
 
-OpenKoqis works with the Keycloak it ships with, with no setup, and equally with a Keycloak the operator already runs:
-one shared with other services, or federated from LDAP. From any Keycloak it needs only:
+Ory Kratos stays strictly internal behind the OpenKoqis API — web, mobile, and CLI
+clients never talk to Kratos directly (the single exception is external OIDC providers
+redirecting back through `/self-service/methods/oidc/callback/{provider}`, which the
+API forwards to internal Kratos). Sign-in methods are operator-configurable in
+`kratos.yml`: passwordless passkeys (WebAuthn), passwords, email one-time codes, and
+external OIDC providers (such as Telegram, Google, Apple, or a customer's existing
+Keycloak / LDAP IdP).
 
-- four settings: base URL, realm, client id, client secret;
-- one confidential client with direct access grants and a service account. The service account holds the
-  `realm-management` roles `manage-users`, `view-users`, `query-users`, `query-clients`, `view-clients` and
-  `manage-clients`; fine-grained admin permissions can narrow it to that one client;
-- the realm's *Verify Profile* required action disabled, or first and last name optional in its user profile.
-  OpenKoqis creates identities without names, and Keycloak's default profile blocks their sign-in.
+Administrators never set or handle user passwords. Creating the root administrator or
+any user returns a one-time invite so the user establishes a privileged session and
+configures their own passkey, password, or external provider. Authorization is evaluated
+in-process against Postgres (`ICallerResolver` + `Access.Allows`) rather than projected
+into external token claims, so role and permission changes take effect immediately on
+the next request.
 
-It provisions no realm settings, mappers, realm roles or groups, and changes nothing outside its own client except the
-users themselves. A Keycloak user maps to an `Identity` whose login is the username when that is a valid `Login`,
-otherwise the email; a user with neither cannot be linked.
-
-Access reaches tokens as client roles of that client: one role per `resource:permission`, and one composite role
-`role-{id}` per `Role` holding its accesses. A user is mapped to its role's composite plus the roles of its dedicated
-access, and Keycloak's built-in `resource_access.{clientId}.roles` claim carries the result. Changing a role reaches
-every user assigned to it without touching them.
+For the detailed authentication flow, session cookie vs. bearer token handling, and
+OIDC callback proxy mechanics, see
+[src/Modules/Humans/README.md](../src/Modules/Humans/README.md).
 
 **`Role`** — A named bundle of at least one `Access` entry, each pairing a resource
 with the permissions granted on it. Roles are a convenience for assigning the same
@@ -425,16 +425,16 @@ Markers: ⚪ planned · 🟡 partial, diverges from this document · 🟢 matche
 | Context / Aggregate | Status | Notes                                                                       |
 |---------------------|--------|-----------------------------------------------------------------------------|
 | Shared kernel       | 🟡     | No coordinate types yet; only Humans declares `Resource`s                   |
-| Humans — `Identity` | 🟡     | Keycloak adapter; identities are searchable over HTTP                       |
-| Humans — `Role`     | 🟢     | Persisted in Postgres, projected into Keycloak, managed over HTTP           |
-| Humans — `User`     | 🟡     | Persisted in Postgres and managed over HTTP                                 |
-| Geography           | ⚪      |                                                                             |
-| BinVentory          | 🟡     | `Bin` exists; no `BinGroup`, `Device` or `BinInstall`                       |
-| Sensorium           | 🟡     | Only an unstarted `MqttClientService`; no validation, routing or cleaning   |
-| TimeMachine         | 🟡     | `Alert`, `CleaningLog` exist inside the core                                |
-| TruckBrain          | ⚪      |                                                                             |
-| ChipTune            | ⚪      |                                                                             |
-| Module separability | 🟡     | Humans has its own `Domain` project; the rest is still in the legacy layers |
+| Humans — `Identity` | 🟢     | Ory Kratos adapter behind the API; identities searchable, flexible auth flows |
+| Humans — `Role`     | 🟢     | Persisted in Postgres, managed over HTTP                                     |
+| Humans — `User`     | 🟡     | Persisted in Postgres and managed over HTTP; soft-delete purge not yet built |
+| Geography           | ⚪      |                                                                              |
+| BinVentory          | 🟡     | `Bin` exists; no `BinGroup`, `Device` or `BinInstall`                        |
+| Sensorium           | 🟡     | Only an unstarted `MqttClientService`; no validation, routing or cleaning    |
+| TimeMachine         | 🟡     | `Alert`, `CleaningLog` exist inside the core                                 |
+| TruckBrain          | ⚪      |                                                                              |
+| ChipTune            | ⚪      |                                                                              |
+| Module separability | 🟡     | Humans has all four projects wired into the host; the rest is legacy         |
 
 `src/` also contains `ShiftLog`, which has no counterpart in this model — shifts were
 dropped from the target domain and the type is expected to go with the refactor.
