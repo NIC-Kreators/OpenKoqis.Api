@@ -100,4 +100,11 @@ public class ResponseMappingTests
         response.Name.Should().Be("thing");
         response.Permissions.Should().Equal("delete", "read", "write");
     }
+
+    [Test]
+    public void RootSetupStatusResponse_From_CopiesIsRootConfigured()
+    {
+        RootSetupStatusResponse.From(new RootSetupStatusDto(false)).IsRootConfigured.Should().BeFalse();
+        RootSetupStatusResponse.From(new RootSetupStatusDto(true)).IsRootConfigured.Should().BeTrue();
+    }
 }

@@ -5,6 +5,14 @@ using OpenKoqis.Shared.Kernel.Access;
 namespace OpenKoqis.Humans.HttpApi.Contracts.V1;
 
 /// <summary>
+/// Whether the initial root administrator account has been configured.
+/// </summary>
+public sealed record RootSetupStatusResponse(bool IsRootConfigured)
+{
+    internal static RootSetupStatusResponse From(RootSetupStatusDto dto) => new(dto.IsRootConfigured);
+}
+
+/// <summary>
 /// A one-time invite allowing the user to accept it and configure their own credentials.
 /// </summary>
 public sealed record InviteResponse(string FlowId, string Code, DateTimeOffset ExpiresAt)

@@ -26,6 +26,13 @@ internal static class AuthEndpoints
     {
         var group = api.MapGroup("/auth").WithTags("Auth");
 
+        group.MapGet("/root/status", GetRootSetupStatus)
+            .AllowAnonymous()
+            .WithName("GetRootSetupStatus")
+            .WithSummary("Get root setup status")
+            .WithDescription("Returns whether the initial root administrator account has already been configured.")
+            .Produces<RootSetupStatusResponse>();
+
         group.MapPost("/root", CreateRootAdmin)
             .AllowAnonymous()
             .WithName("CreateRootAdmin")
@@ -205,6 +212,14 @@ internal static class AuthEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
         return api;
+    }
+
+    private static async Task<IResult> GetRootSetupStatus(ISender sender, CancellationToken ct)
+    {
+        var result = await sender.Send(new GetRootSetupStatusQueryRequest(), ct);
+        return result.Match(
+            status => (IResult)TypedResults.Ok(RootSetupStatusResponse.From(status)),
+            errors => errors.ToProblem());
     }
 
     private static async Task<IResult> CreateRootAdmin(

@@ -90,6 +90,9 @@ internal sealed class UserReadStore(HumansDbContext dbContext) : IUserReadStore
         return row is null ? null : ToDto(row);
     }
 
+    public Task<bool> IsRootConfigured(CancellationToken ct = default)
+        => _dbContext.Users.AsNoTracking().AnyAsync(u => u.IsRoot, ct);
+
     private static UserDto ToDto(UserRow row) => new()
     {
         Id = new UserId(row.Id),

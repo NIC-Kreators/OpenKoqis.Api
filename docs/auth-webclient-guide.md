@@ -35,6 +35,10 @@ After any sign-in or invite acceptance, the API sets an `HttpOnly`, `SameSite=La
 
 ## 2. Invite & First-Time Setup Screen
 
+Before routing to the login or initial setup wizard, call `GET /api/v1/auth/root/status` (anonymous) → `{ "isRootConfigured": boolean }`:
+- When `false`, direct the user to the root setup wizard (`POST /api/v1/auth/root`).
+- When `true`, route to `/login` and block the root setup wizard.
+
 Admins never set passwords (`POST /api/v1/auth/root` and `POST /api/v1/users` return `{ user, invite: { flowId, code, expiresAt } }`).
 
 1. User opens invite link → `POST /api/v1/auth/invite/accept` with `{ flowId, code }` → sets a privileged session cookie.

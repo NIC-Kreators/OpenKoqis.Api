@@ -5,6 +5,25 @@ namespace OpenKoqis.Humans.HttpApi.IntegrationTests;
 public sealed class AuthEndpointsTests : HumansApiTest
 {
     [Test]
+    public async Task GetRootStatus_ReturnsFalseBeforeRootCreation_AndTrueAfter()
+    {
+        await using var host = await StartHostAsync();
+        using var client = host.CreateClient();
+
+        using var beforeResponse = await client.GetAsync($"{Api}/auth/root/status");
+        await beforeResponse.AssertStatusAsync(HttpStatusCode.OK);
+        var beforeBody = await ReadAsync(beforeResponse);
+        await Assert.That(beforeBody["isRootConfigured"]!.GetValue<bool>()).IsFalse();
+
+        await host.CreateRootAsync();
+
+        using var afterResponse = await client.GetAsync($"{Api}/auth/root/status");
+        await afterResponse.AssertStatusAsync(HttpStatusCode.OK);
+        var afterBody = await ReadAsync(afterResponse);
+        await Assert.That(afterBody["isRootConfigured"]!.GetValue<bool>()).IsTrue();
+    }
+
+    [Test]
     public async Task CreateRoot_WithWrongSetupToken_IsForbidden()
     {
         await using var host = await StartHostAsync();

@@ -1,6 +1,11 @@
 namespace OpenKoqis.Humans.Application.Dto;
 
 /// <summary>
+/// Whether the initial root administrator account has been configured.
+/// </summary>
+public sealed record RootSetupStatusDto(bool IsRootConfigured);
+
+/// <summary>
 /// A one-time invite issued for an identity so the user can accept it and configure their own credentials.
 /// </summary>
 public sealed record InviteDto(string FlowId, string Code, DateTimeOffset ExpiresAt);

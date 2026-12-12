@@ -594,4 +594,42 @@ public class UserReadStoreTests : HumansIntegrationTest
         response.Data.Select(u => u.Id).Should().Equal(users[..20].Select(u => u.Id));
         response.PagesAvailable.Should().Be(2);
     }
+
+    /// <summary>
+    /// IsRootConfigured returns false when no root user exists, even if non-root users are persisted.
+    /// </summary>
+    [Test]
+    public async Task IsRootConfigured_WithoutRootUser_ReturnsFalse()
+    {
+        // Arrange
+        await using var host = await Fixture.StartHostAsync();
+        await ArrangeAsync(host, users: NewUser());
+
+        // Act
+        bool isConfigured;
+        await using (var scope = host.NewScope())
+            isConfigured = await scope.ServiceProvider.GetRequiredService<IUserReadStore>().IsRootConfigured();
+
+        // Assert
+        isConfigured.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// IsRootConfigured returns true once a root user is persisted.
+    /// </summary>
+    [Test]
+    public async Task IsRootConfigured_WithRootUser_ReturnsTrue()
+    {
+        // Arrange
+        await using var host = await Fixture.StartHostAsync();
+        await ArrangeAsync(host, users: NewRoot());
+
+        // Act
+        bool isConfigured;
+        await using (var scope = host.NewScope())
+            isConfigured = await scope.ServiceProvider.GetRequiredService<IUserReadStore>().IsRootConfigured();
+
+        // Assert
+        isConfigured.Should().BeTrue();
+    }
 }

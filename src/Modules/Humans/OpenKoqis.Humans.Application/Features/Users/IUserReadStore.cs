@@ -34,4 +34,9 @@ public interface IUserReadStore
     /// when there is none.
     /// </summary>
     Task<UserDto?> GetActiveUserByIdentityId(string identityId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Whether a root administrator account has been configured.
+    /// </summary>
+    Task<bool> IsRootConfigured(CancellationToken ct = default);
 }
