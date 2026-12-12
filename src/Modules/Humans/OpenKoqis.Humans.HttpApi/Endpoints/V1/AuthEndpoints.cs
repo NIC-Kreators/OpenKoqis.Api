@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using OpenKoqis.Humans.Application.Dto;
 using OpenKoqis.Humans.Application.Features.Auth.Commands;
@@ -354,14 +356,7 @@ internal static class AuthEndpoints
         httpContext.Response.Cookies.Append(
             kratosOptions.CurrentValue.OidcStateCookieName,
             start.StateId,
-            new CookieOptions
-            {
-                HttpOnly = true,
-                SameSite = SameSiteMode.Lax,
-                Secure = req.IsHttps,
-                Path = "/",
-                MaxAge = kratosOptions.CurrentValue.EphemeralFlowTtl,
-            });
+            BuildAuthCookieOptions(httpContext, kratosOptions.CurrentValue.EphemeralFlowTtl));
 
         return TypedResults.Redirect(start.RedirectUrl.AbsoluteUri);
     }
@@ -376,7 +371,7 @@ internal static class AuthEndpoints
     {
         var cookieName = kratosOptions.CurrentValue.OidcStateCookieName;
         var stateId = httpContext.Request.Cookies[cookieName] ?? string.Empty;
-        httpContext.Response.Cookies.Delete(cookieName);
+        httpContext.Response.Cookies.Delete(cookieName, BuildAuthCookieOptions(httpContext));
 
         var result = await sender.Send(
             new CompleteOidcSignInCommandRequest
@@ -566,7 +561,7 @@ internal static class AuthEndpoints
         {
             credential ??= await sessionStore.GetAsync(opaqueId, ct);
             await sessionStore.DeleteAsync(opaqueId, ct);
-            httpContext.Response.Cookies.Delete(cookieName);
+            httpContext.Response.Cookies.Delete(cookieName, BuildAuthCookieOptions(httpContext));
         }
 
         if (!string.IsNullOrWhiteSpace(credential))
@@ -610,15 +605,23 @@ internal static class AuthEndpoints
         httpContext.Response.Cookies.Append(
             opts.SessionCookieName,
             opaqueId,
-            new CookieOptions
-            {
-                HttpOnly = true,
-                SameSite = SameSiteMode.Lax,
-                Secure = httpContext.Request.IsHttps,
-                Path = "/",
-                MaxAge = opts.SessionTtl,
-            });
+            BuildAuthCookieOptions(httpContext, opts.SessionTtl));
 
         return TypedResults.Ok(AuthSessionResponse.From(session));
+    }
+
+    private static CookieOptions BuildAuthCookieOptions(HttpContext httpContext, TimeSpan? maxAge = null)
+    {
+        var env = httpContext.RequestServices.GetRequiredService<IHostEnvironment>();
+        var isHttps = httpContext.Request.IsHttps;
+
+        return new CookieOptions
+        {
+            HttpOnly = true,
+            SameSite = env.IsDevelopment() && isHttps ? SameSiteMode.None : SameSiteMode.Lax,
+            Secure = isHttps,
+            Path = "/",
+            MaxAge = maxAge,
+        };
     }
 }

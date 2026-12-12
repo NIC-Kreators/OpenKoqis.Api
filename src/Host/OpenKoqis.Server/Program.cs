@@ -1,4 +1,5 @@
 using DotNetEnv.Configuration;
+using Microsoft.AspNetCore.HttpOverrides;
 using OpenKoqis.Humans.HttpApi;
 using OpenKoqis.Server.Extensions;
 using OpenKoqis.Server.Mqtt;
@@ -28,6 +29,16 @@ builder.Services.AddSharedInfrastructure(builder.Configuration);
 builder.Services.AddSharedHttpApiSettings();
 builder.Services.AddHumans(builder.Configuration);
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    if (builder.Environment.IsDevelopment())
+    {
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+    }
+});
+
 builder.Services.AddOpenKoqisCors(builder.Configuration);
 builder.Services.AddControllers();
 builder.Services.AddOpenKoqisOpenApi();
@@ -38,6 +49,7 @@ var app = builder.Build();
 
 app.MapDefaultEndpoints();
 
+app.UseForwardedHeaders();
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 app.UseCors();
