@@ -1,0 +1,66 @@
+# Auth Integration Guide for `OpenKoqis.Webclient`
+
+All browser authentication goes strictly through the OpenKoqis API (`/api/v1/auth/*`). The web client never talks to Ory Kratos directly.
+
+After any sign-in or invite acceptance, the API sets an `HttpOnly`, `SameSite=Lax` opaque session cookie (`openkoqis_session`). Send `credentials: "include"` on all `fetch` calls — Vue never needs to store or read a session token.
+
+---
+
+## 1. Login Screen (Passkey-first)
+
+1. Call `GET /api/v1/auth/methods`:
+   ```json
+   {
+     "password": true,
+     "passkey": true,
+     "emailCode": true,
+     "oidcProviders": [],
+     "recommendedMethod": "passkey"
+   }
+   ```
+2. Highlight `recommendedMethod` (**Sign in with Passkey**) as the primary CTA; show enabled alternatives below it.
+3. **Passkey (2-step):**
+   - `POST /api/v1/auth/sign-in/passkey/start` → `{ flowId, options }`
+   - Call `navigator.credentials.get({ publicKey })` (convert base64url `challenge` and `allowCredentials[].id` to `ArrayBuffer`).
+   - `POST /api/v1/auth/sign-in/passkey/finish` with `{ flowId, credential }` → cookie set, user is signed in.
+4. **Password (1-step):**
+   - `POST /api/v1/auth/sign-in/password` with `{ login, password }` → cookie set.
+5. **Email Code (2-step):**
+   - `POST /api/v1/auth/sign-in/code/start` with `{ login }` → `{ flowId }`.
+   - `POST /api/v1/auth/sign-in/code/finish` with `{ flowId, login, code }` → cookie set.
+6. **External OIDC (Google / Apple / Customer IdP):**
+   - Navigate browser to `/api/v1/auth/sign-in/oidc/{provider}`.
+
+---
+
+## 2. Invite & First-Time Setup Screen
+
+Admins never set passwords (`POST /api/v1/auth/root` and `POST /api/v1/users` return `{ user, invite: { flowId, code, expiresAt } }`).
+
+1. User opens invite link → `POST /api/v1/auth/invite/accept` with `{ flowId, code }` → sets a privileged session cookie.
+2. Offer **Set up Passkey (Recommended)** first (`POST /api/v1/auth/credentials/passkey/start` → `navigator.credentials.create` → `finish`), with **Set a Password** (`POST /api/v1/auth/credentials/password`) as an alternative.
+
+---
+
+## 3. Account Security Screen (Per-User Credential Management)
+
+1. Load current methods via `GET /api/v1/auth/credentials`:
+   ```json
+   {
+     "hasPassword": true,
+     "passkeys": [{ "id": "...", "displayName": "MacBook Touch ID", "addedAt": "..." }],
+     "oidcProviders": [],
+     "canRemovePassword": true,
+     "canRemovePasskey": true
+   }
+   ```
+2. **Add a Passkey** (even if user already has a password):
+   - `POST /api/v1/auth/credentials/passkey/start` → `navigator.credentials.create` → `POST /api/v1/auth/credentials/passkey/finish`.
+3. **Switch from Password to Passkey-only:**
+   - Enable the *"Remove Password"* button only when `canRemovePassword === true` (at least one passkey or OIDC provider is already attached).
+   - Call `DELETE /api/v1/auth/credentials/password` → `204 No Content`. (If called without another method, the API returns `409 Conflict` with `code: "AuthFlow.CannotRemoveLastCredential"`.)
+4. **Remove a Passkey:**
+   - Call `DELETE /api/v1/auth/credentials/passkey/{credentialId}` (guarded by `canRemovePasskey`).
+5. **Re-authentication ("Confirm it's you" / sudo mode):**
+   - Kratos requires a recent authentication (within 15 minutes) to change credentials.
+   - If any `/credentials/*` mutation returns **`403 Forbidden`** with **`code: "AuthFlow.ReauthenticationRequired"`**, show a quick re-auth modal (Touch ID via `/sign-in/passkey/*` or password via `/sign-in/password`), then automatically retry the credential change.

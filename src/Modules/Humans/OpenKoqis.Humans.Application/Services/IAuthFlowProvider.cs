@@ -76,6 +76,23 @@ public interface IAuthFlowProvider
     Task<ErrorOr<Success>> FinishPasskeyRegistration(string sessionCredential, string flowId, string credentialJson, CancellationToken ct = default);
 
     /// <summary>
+    /// Returns the sign-in credentials currently configured for <paramref name="identityId"/>.
+    /// </summary>
+    Task<ErrorOr<UserCredentialsDto>> GetCredentials(string identityId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Removes the password credential for <paramref name="identityId"/> (e.g. switching to passkey-only).
+    /// Requires a privileged session and at least one other remaining sign-in credential.
+    /// </summary>
+    Task<ErrorOr<Success>> RemovePassword(string sessionCredential, string identityId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Removes a registered passkey <paramref name="credentialId"/> from <paramref name="identityId"/>.
+    /// Requires a privileged session and at least one other remaining sign-in credential.
+    /// </summary>
+    Task<ErrorOr<Success>> RemovePasskey(string sessionCredential, string identityId, string credentialId, CancellationToken ct = default);
+
+    /// <summary>
     /// Validates <paramref name="sessionCredential"/> and returns the active identity's provider-side id.
     /// </summary>
     Task<ErrorOr<string>> ValidateSession(string sessionCredential, CancellationToken ct = default);

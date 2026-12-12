@@ -27,13 +27,15 @@ public sealed record AuthMethodsResponse(
     bool Password,
     bool Passkey,
     bool EmailCode,
-    IReadOnlyList<OidcProviderResponse> OidcProviders)
+    IReadOnlyList<OidcProviderResponse> OidcProviders,
+    string? RecommendedMethod)
 {
     internal static AuthMethodsResponse From(AuthMethodsDto dto) => new(
         dto.Password,
         dto.Passkey,
         dto.EmailCode,
-        [.. dto.OidcProviders.Select(OidcProviderResponse.From)]);
+        [.. dto.OidcProviders.Select(OidcProviderResponse.From)],
+        dto.RecommendedMethod);
 }
 
 /// <summary>
@@ -63,6 +65,40 @@ public sealed record PasskeyChallengeResponse(string FlowId, JsonElement Options
 public sealed record EmailCodeChallengeResponse(string FlowId)
 {
     internal static EmailCodeChallengeResponse From(EmailCodeChallengeDto dto) => new(dto.FlowId);
+}
+
+/// <summary>
+/// A registered passkey on the signed-in user's account.
+/// </summary>
+public sealed record PasskeyInfoResponse(string Id, string DisplayName, DateTimeOffset? AddedAt)
+{
+    internal static PasskeyInfoResponse From(PasskeyInfoDto dto) => new(dto.Id, dto.DisplayName, dto.AddedAt);
+}
+
+/// <summary>
+/// A linked external OIDC provider on the signed-in user's account.
+/// </summary>
+public sealed record LinkedOidcProviderResponse(string Provider, string Subject)
+{
+    internal static LinkedOidcProviderResponse From(LinkedOidcProviderDto dto) => new(dto.Provider, dto.Subject);
+}
+
+/// <summary>
+/// Sign-in credentials currently configured for the signed-in user, with lockout-safe removal flags.
+/// </summary>
+public sealed record UserCredentialsResponse(
+    bool HasPassword,
+    IReadOnlyList<PasskeyInfoResponse> Passkeys,
+    IReadOnlyList<LinkedOidcProviderResponse> OidcProviders,
+    bool CanRemovePassword,
+    bool CanRemovePasskey)
+{
+    internal static UserCredentialsResponse From(UserCredentialsDto dto) => new(
+        dto.HasPassword,
+        [.. dto.Passkeys.Select(PasskeyInfoResponse.From)],
+        [.. dto.OidcProviders.Select(LinkedOidcProviderResponse.From)],
+        dto.CanRemovePassword,
+        dto.CanRemovePasskey);
 }
 
 /// <summary>

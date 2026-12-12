@@ -15,6 +15,12 @@
   <data name="Auth.MissingSubject" xml:space="preserve">
     <value>Сессияда субъект идентификаторы жоқ.</value>
   </data>
+  <data name="AuthFlow.CannotRemoveLastCredential" xml:space="preserve">
+    <value>Жалғыз қалған кіру әдісін жою мүмкін емес. Алдымен басқа кіру әдісін қосыңыз.</value>
+  </data>
+  <data name="AuthFlow.CredentialNotFound" xml:space="preserve">
+    <value>Көрсетілген кіру әдісі осы тіркелгіде табылмады.</value>
+  </data>
   <data name="AuthFlow.FlowRejected" xml:space="preserve">
     <value>Сәйкестендіру провайдері аутентификация процесін қабылдамады: {Reason}</value>
   </data>
@@ -32,6 +38,9 @@
   </data>
   <data name="AuthFlow.OidcStateInvalid" xml:space="preserve">
     <value>Сыртқы кіру күйі жоқ немесе мерзімі өткен. Қайта бастаңыз.</value>
+  </data>
+  <data name="AuthFlow.ReauthenticationRequired" xml:space="preserve">
+    <value>Кіру әдістерін өзгерту алдында жеке басыңызды қайта растаңыз.</value>
   </data>
   <data name="HumanName.AllSymbolsShouldBeALetter" xml:space="preserve">
     <value>Аты-жөні тек әріптерден тұруы тиіс, әр сөздің ұзындығы 1-ден 16 таңбаға дейін болуы керек.</value>

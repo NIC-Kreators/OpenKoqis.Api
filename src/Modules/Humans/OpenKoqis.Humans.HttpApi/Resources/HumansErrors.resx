@@ -15,6 +15,12 @@
   <data name="Auth.MissingSubject" xml:space="preserve">
     <value>The session has no subject claim.</value>
   </data>
+  <data name="AuthFlow.CannotRemoveLastCredential" xml:space="preserve">
+    <value>You cannot remove your only remaining sign-in method. Add another method first.</value>
+  </data>
+  <data name="AuthFlow.CredentialNotFound" xml:space="preserve">
+    <value>The requested sign-in credential was not found on this account.</value>
+  </data>
   <data name="AuthFlow.FlowRejected" xml:space="preserve">
     <value>The identity provider rejected the authentication flow: {Reason}</value>
   </data>
@@ -32,6 +38,9 @@
   </data>
   <data name="AuthFlow.OidcStateInvalid" xml:space="preserve">
     <value>The external sign-in state is missing or expired. Start again.</value>
+  </data>
+  <data name="AuthFlow.ReauthenticationRequired" xml:space="preserve">
+    <value>Please confirm your identity again before changing sign-in credentials.</value>
   </data>
   <data name="HumanName.AllSymbolsShouldBeALetter" xml:space="preserve">
     <value>Full name may contain only letters, with each word between 1 and 16 characters long.</value>

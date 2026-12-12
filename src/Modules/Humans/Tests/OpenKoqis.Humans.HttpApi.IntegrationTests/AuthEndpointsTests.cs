@@ -60,6 +60,32 @@ public sealed class AuthEndpointsTests : HumansApiTest
         await Assert.That(methods["password"]!.GetValue<bool>()).IsTrue();
         await Assert.That(methods["passkey"]!.GetValue<bool>()).IsTrue();
         await Assert.That(methods["emailCode"]!.GetValue<bool>()).IsTrue();
+        await Assert.That(methods["recommendedMethod"]!.GetValue<string>()).IsEqualTo("passkey");
+    }
+
+    [Test]
+    public async Task Credentials_ShowsStateAndPreventsRemovingLastCredential()
+    {
+        await using var host = await StartHostAsync();
+        var (rootBody, _) = await host.CreateRootAsync();
+        var token = await host.AcceptInviteAndSetPasswordAsync(rootBody["invite"]!, Names.Password);
+        using var client = host.CreateClient(token);
+
+        // 1. Credentials summary reflects password set and no passkeys yet
+        using var credsResp = await client.GetAsync($"{Api}/auth/credentials");
+        await credsResp.AssertStatusAsync(HttpStatusCode.OK);
+        var creds = await ReadAsync(credsResp);
+        await Assert.That(creds["hasPassword"]!.GetValue<bool>()).IsTrue();
+        await Assert.That(creds["passkeys"]!.AsArray().Count).IsEqualTo(0);
+        await Assert.That(creds["canRemovePassword"]!.GetValue<bool>()).IsFalse();
+
+        // 2. Cannot remove password when it is the only remaining credential
+        using var removeLastResp = await client.DeleteAsync($"{Api}/auth/credentials/password");
+        await removeLastResp.AssertProblemAsync(HttpStatusCode.Conflict, "AuthFlow.CannotRemoveLastCredential");
+
+        // 3. Removing unknown passkey returns 404
+        using var removeUnknownPasskey = await client.DeleteAsync($"{Api}/auth/credentials/passkey/does-not-exist");
+        await removeUnknownPasskey.AssertProblemAsync(HttpStatusCode.NotFound, "AuthFlow.CredentialNotFound");
     }
 
     [Test]

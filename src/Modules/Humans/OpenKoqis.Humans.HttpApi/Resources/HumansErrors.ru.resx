@@ -15,6 +15,12 @@
   <data name="Auth.MissingSubject" xml:space="preserve">
     <value>В сессии отсутствует идентификатор субъекта.</value>
   </data>
+  <data name="AuthFlow.CannotRemoveLastCredential" xml:space="preserve">
+    <value>Нельзя удалить единственный оставшийся способ входа. Сначала добавьте другой способ.</value>
+  </data>
+  <data name="AuthFlow.CredentialNotFound" xml:space="preserve">
+    <value>Указанный способ входа не найден в этой учётной записи.</value>
+  </data>
   <data name="AuthFlow.FlowRejected" xml:space="preserve">
     <value>Провайдер учётных записей отклонил процесс аутентификации: {Reason}</value>
   </data>
@@ -32,6 +38,9 @@
   </data>
   <data name="AuthFlow.OidcStateInvalid" xml:space="preserve">
     <value>Состояние внешнего входа отсутствует или истекло. Начните заново.</value>
+  </data>
+  <data name="AuthFlow.ReauthenticationRequired" xml:space="preserve">
+    <value>Подтвердите свою личность повторно перед изменением способов входа.</value>
   </data>
   <data name="HumanName.AllSymbolsShouldBeALetter" xml:space="preserve">
     <value>Имя может содержать только буквы, длина каждого слова — от 1 до 16 символов.</value>

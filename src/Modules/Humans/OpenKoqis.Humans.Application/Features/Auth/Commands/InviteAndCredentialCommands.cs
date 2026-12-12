@@ -103,3 +103,51 @@ public class FinishPasskeyRegistrationCommandHandler(IAuthFlowProvider authFlowP
             cancellationToken);
     }
 }
+
+public class RemovePasswordCommandRequest : ICommand<ErrorOr<Success>>
+{
+    public required string SessionCredential { get; init; }
+    public required string IdentityId { get; init; }
+}
+
+public class RemovePasswordCommandHandler(IAuthFlowProvider authFlowProvider)
+    : ICommandHandler<RemovePasswordCommandRequest, ErrorOr<Success>>
+{
+    public async ValueTask<ErrorOr<Success>> Handle(
+        RemovePasswordCommandRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.SessionCredential) || string.IsNullOrWhiteSpace(request.IdentityId))
+            return AuthFlowErrors.InvalidSession;
+
+        return await authFlowProvider.RemovePassword(request.SessionCredential, request.IdentityId, cancellationToken);
+    }
+}
+
+public class RemovePasskeyCommandRequest : ICommand<ErrorOr<Success>>
+{
+    public required string SessionCredential { get; init; }
+    public required string IdentityId { get; init; }
+    public required string CredentialId { get; init; }
+}
+
+public class RemovePasskeyCommandHandler(IAuthFlowProvider authFlowProvider)
+    : ICommandHandler<RemovePasskeyCommandRequest, ErrorOr<Success>>
+{
+    public async ValueTask<ErrorOr<Success>> Handle(
+        RemovePasskeyCommandRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.SessionCredential) || string.IsNullOrWhiteSpace(request.IdentityId))
+            return AuthFlowErrors.InvalidSession;
+
+        if (string.IsNullOrWhiteSpace(request.CredentialId))
+            return AuthFlowErrors.CredentialNotFound;
+
+        return await authFlowProvider.RemovePasskey(
+            request.SessionCredential,
+            request.IdentityId,
+            request.CredentialId,
+            cancellationToken);
+    }
+}

@@ -56,11 +56,24 @@ internal sealed class KratosAuthFlowProvider(
             }
         }
 
+        var password = apiGroups.Contains("password");
+        var passkey = apiGroups.Contains("passkey") || browserGroups.Contains("passkey");
+        var emailCode = apiGroups.Contains("code");
+
+        var recommended = passkey
+            ? "passkey"
+            : password
+                ? "password"
+                : emailCode
+                    ? "emailCode"
+                    : oidcProviders.FirstOrDefault()?.Id;
+
         return new AuthMethodsDto(
-            Password: apiGroups.Contains("password"),
-            Passkey: apiGroups.Contains("passkey") || browserGroups.Contains("passkey"),
-            EmailCode: apiGroups.Contains("code"),
-            OidcProviders: oidcProviders);
+            Password: password,
+            Passkey: passkey,
+            EmailCode: emailCode,
+            OidcProviders: oidcProviders,
+            RecommendedMethod: recommended);
     }
 
     public async Task<ErrorOr<AuthSessionDto>> SignInWithPassword(Login login, string password, CancellationToken ct = default)
@@ -400,6 +413,9 @@ internal sealed class KratosAuthFlowProvider(
         if (submitStatus == 401)
             return AuthFlowErrors.InvalidSession;
 
+        if (IsReauthenticationRequired(submitStatus, submitBody))
+            return AuthFlowErrors.ReauthenticationRequired;
+
         return IdentityErrors.PasswordRejected(KratosHttpHelpers.ExtractUiErrorMessage(submitBody) ?? "Password rejected by identity provider.");
     }
 
@@ -476,7 +492,159 @@ internal sealed class KratosAuthFlowProvider(
         if (status == 401)
             return AuthFlowErrors.InvalidSession;
 
+        if (IsReauthenticationRequired(status, body))
+            return AuthFlowErrors.ReauthenticationRequired;
+
         return AuthFlowErrors.FlowRejected(KratosHttpHelpers.ExtractUiErrorMessage(body) ?? "Passkey registration failed.");
+    }
+
+    public async Task<ErrorOr<UserCredentialsDto>> GetCredentials(string identityId, CancellationToken ct = default)
+    {
+        var admin = httpClientFactory.CreateClient(KratosHttpHelpers.AdminClientName);
+        var (status, body, _) = await KratosHttpHelpers.SendJsonAsync(
+            admin,
+            HttpMethod.Get,
+            $"admin/identities/{Uri.EscapeDataString(identityId)}?include_credential=oidc",
+            ct: ct);
+
+        if (status == 404)
+            return IdentityErrors.NotFoundById(identityId);
+
+        if (status != 200 || body is null)
+            return AuthFlowErrors.FlowRejected(KratosHttpHelpers.ExtractUiErrorMessage(body) ?? "Unable to load credentials.");
+
+        var credentials = body["credentials"];
+
+        var passwordNode = credentials?["password"];
+        var hasPassword = passwordNode is not null &&
+            (!string.IsNullOrWhiteSpace(passwordNode["config"]?["hashed_password"]?.GetValue<string>()) ||
+             (passwordNode["identifiers"]?.AsArray()?.Count ?? 0) > 0);
+
+        List<PasskeyInfoDto> passkeys = [];
+        foreach (var item in credentials?["passkey"]?["config"]?["credentials"]?.AsArray() ?? [])
+        {
+            var id = item?["id"]?.GetValue<string>();
+            if (string.IsNullOrWhiteSpace(id))
+                continue;
+
+            var displayName = item?["display_name"]?.GetValue<string>() ?? "Passkey";
+            DateTimeOffset? addedAt = DateTimeOffset.TryParse(item?["added_at"]?.GetValue<string>(), out var parsed)
+                ? parsed
+                : null;
+
+            passkeys.Add(new PasskeyInfoDto(id, displayName, addedAt));
+        }
+
+        List<LinkedOidcProviderDto> oidcProviders = [];
+        foreach (var item in credentials?["oidc"]?["config"]?["providers"]?.AsArray() ?? [])
+        {
+            var provider = item?["provider"]?.GetValue<string>();
+            var subject = item?["subject"]?.GetValue<string>();
+            if (!string.IsNullOrWhiteSpace(provider) && !string.IsNullOrWhiteSpace(subject))
+                oidcProviders.Add(new LinkedOidcProviderDto(provider, subject));
+        }
+
+        var canRemovePassword = hasPassword && (passkeys.Count > 0 || oidcProviders.Count > 0);
+        var canRemovePasskey = passkeys.Count > 1 || hasPassword || oidcProviders.Count > 0;
+
+        return new UserCredentialsDto(hasPassword, passkeys, oidcProviders, canRemovePassword, canRemovePasskey);
+    }
+
+    public async Task<ErrorOr<Success>> RemovePassword(string sessionCredential, string identityId, CancellationToken ct = default)
+    {
+        var privileged = await EnsurePrivilegedSessionAsync(sessionCredential, ct);
+        if (privileged.IsError)
+            return privileged.Errors;
+
+        var creds = await GetCredentials(identityId, ct);
+        if (creds.IsError)
+            return creds.Errors;
+
+        if (!creds.Value.HasPassword)
+            return AuthFlowErrors.CredentialNotFound;
+
+        if (!creds.Value.CanRemovePassword)
+            return AuthFlowErrors.CannotRemoveLastCredential;
+
+        var admin = httpClientFactory.CreateClient(KratosHttpHelpers.AdminClientName);
+        var (status, body, _) = await KratosHttpHelpers.SendJsonAsync(
+            admin,
+            HttpMethod.Delete,
+            $"admin/identities/{Uri.EscapeDataString(identityId)}/credentials/password",
+            ct: ct);
+
+        if (status is 204 or 200)
+            return Result.Success;
+
+        if (status == 404)
+            return AuthFlowErrors.CredentialNotFound;
+
+        return AuthFlowErrors.FlowRejected(KratosHttpHelpers.ExtractUiErrorMessage(body) ?? "Unable to remove password.");
+    }
+
+    public async Task<ErrorOr<Success>> RemovePasskey(
+        string sessionCredential,
+        string identityId,
+        string credentialId,
+        CancellationToken ct = default)
+    {
+        var creds = await GetCredentials(identityId, ct);
+        if (creds.IsError)
+            return creds.Errors;
+
+        if (!creds.Value.Passkeys.Any(p => string.Equals(p.Id, credentialId, StringComparison.Ordinal)))
+            return AuthFlowErrors.CredentialNotFound;
+
+        if (!creds.Value.CanRemovePasskey)
+            return AuthFlowErrors.CannotRemoveLastCredential;
+
+        var (sessionToken, sessionCookie) = KratosHttpHelpers.SplitCredential(sessionCredential);
+        var isBrowser = sessionCookie is not null;
+        var client = httpClientFactory.CreateClient(KratosHttpHelpers.PublicClientName);
+
+        var initUrl = isBrowser ? "self-service/settings/browser" : "self-service/settings/api";
+        var (initStatus, initBody, initResp) = await KratosHttpHelpers.SendJsonAsync(
+            client,
+            HttpMethod.Get,
+            initUrl,
+            sessionToken: sessionToken,
+            cookieHeader: sessionCookie,
+            ct: ct);
+
+        if (initStatus == 401)
+            return AuthFlowErrors.InvalidSession;
+
+        if (initStatus != 200 || initBody?["id"]?.GetValue<string>() is not { Length: > 0 } flowId)
+            return AuthFlowErrors.InvalidFlow;
+
+        var csrf = isBrowser ? KratosHttpHelpers.ExtractCsrfToken(initBody) : null;
+        var combinedCookies = isBrowser
+            ? CombineCookies(sessionCookie, KratosHttpHelpers.ExtractCookieHeader(initResp))
+            : null;
+
+        object payload = isBrowser
+            ? new { method = "passkey", passkey_remove = credentialId, csrf_token = csrf }
+            : new { method = "passkey", passkey_remove = credentialId };
+
+        var (submitStatus, submitBody, _) = await KratosHttpHelpers.SendJsonAsync(
+            client,
+            HttpMethod.Post,
+            $"self-service/settings?flow={Uri.EscapeDataString(flowId)}",
+            payload,
+            sessionToken: sessionToken,
+            cookieHeader: combinedCookies,
+            ct: ct);
+
+        if (submitStatus == 200 && string.Equals(submitBody?["state"]?.GetValue<string>(), "success", StringComparison.OrdinalIgnoreCase))
+            return Result.Success;
+
+        if (submitStatus == 401)
+            return AuthFlowErrors.InvalidSession;
+
+        if (IsReauthenticationRequired(submitStatus, submitBody))
+            return AuthFlowErrors.ReauthenticationRequired;
+
+        return AuthFlowErrors.FlowRejected(KratosHttpHelpers.ExtractUiErrorMessage(submitBody) ?? "Unable to remove passkey.");
     }
 
     public async Task<ErrorOr<string>> ValidateSession(string sessionCredential, CancellationToken ct = default)
@@ -546,4 +714,33 @@ internal sealed class KratosAuthFlowProvider(
 
     private static string CombineCookies(string? first, string? second)
         => string.Join("; ", new[] { first, second }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+    private static bool IsReauthenticationRequired(int statusCode, JsonNode? body)
+        => statusCode == 403 &&
+           string.Equals(body?["error"]?["id"]?.GetValue<string>(), "session_refresh_required", StringComparison.OrdinalIgnoreCase);
+
+    private async Task<ErrorOr<Success>> EnsurePrivilegedSessionAsync(string sessionCredential, CancellationToken ct)
+    {
+        var (sessionToken, sessionCookie) = KratosHttpHelpers.SplitCredential(sessionCredential);
+        var client = httpClientFactory.CreateClient(KratosHttpHelpers.PublicClientName);
+
+        var (status, body, _) = await KratosHttpHelpers.SendJsonAsync(
+            client,
+            HttpMethod.Get,
+            "sessions/whoami",
+            sessionToken: sessionToken,
+            cookieHeader: sessionCookie,
+            ct: ct);
+
+        if (status != 200 || body?["active"]?.GetValue<bool>() != true)
+            return AuthFlowErrors.InvalidSession;
+
+        if (DateTimeOffset.TryParse(body["authenticated_at"]?.GetValue<string>(), out var authenticatedAt) &&
+            DateTimeOffset.UtcNow - authenticatedAt > TimeSpan.FromMinutes(15))
+        {
+            return AuthFlowErrors.ReauthenticationRequired;
+        }
+
+        return Result.Success;
+    }
 }

@@ -122,6 +122,16 @@ internal static class AuthEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
+        group.MapGet("/credentials", GetCredentials)
+            .RequireCaller()
+            .WithName("GetCredentials")
+            .WithSummary("Get my sign-in credentials")
+            .WithDescription(
+                "Returns the sign-in methods currently configured for the signed-in user (password, passkeys, linked OIDC) "
+                + "and whether each can be removed without locking the user out.")
+            .Produces<UserCredentialsResponse>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
         group.MapPost("/credentials/password", SetPassword)
             .RequireCaller()
             .WithName("SetPassword")
@@ -129,7 +139,21 @@ internal static class AuthEndpoints
             .WithDescription("Sets or updates the password for the currently signed-in user.")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        group.MapDelete("/credentials/password", RemovePassword)
+            .RequireCaller()
+            .WithName("RemovePassword")
+            .WithSummary("Remove password")
+            .WithDescription(
+                "Removes the password credential from the signed-in user's account (e.g. switching to passkey-only). "
+                + "Requires a fresh session and at least one other remaining sign-in credential.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPost("/credentials/passkey/start", StartPasskeyRegistration)
             .RequireCaller()
@@ -138,7 +162,8 @@ internal static class AuthEndpoints
             .WithDescription("Starts passkey registration for the signed-in user and returns WebAuthn creation options.")
             .Produces<PasskeyChallengeResponse>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 
         group.MapPost("/credentials/passkey/finish", FinishPasskeyRegistration)
             .RequireCaller()
@@ -147,7 +172,21 @@ internal static class AuthEndpoints
             .WithDescription("Completes passkey registration with the WebAuthn attestation from the client.")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        group.MapDelete("/credentials/passkey/{credentialId}", RemovePasskey)
+            .RequireCaller()
+            .WithName("RemovePasskey")
+            .WithSummary("Remove passkey")
+            .WithDescription(
+                "Removes a registered passkey from the signed-in user's account. "
+                + "Requires a fresh session and at least one other remaining sign-in credential.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPost("/sign-out", SignOut)
             .AllowAnonymous()
@@ -371,6 +410,21 @@ internal static class AuthEndpoints
         return await IssueSessionResponseAsync(result, httpContext, sessionStore, kratosOptions, ct);
     }
 
+    private static async Task<IResult> GetCredentials(
+        HttpContext httpContext,
+        ISender sender,
+        CancellationToken ct)
+    {
+        var identityId = httpContext.User.FindFirst("sub")?.Value;
+        if (string.IsNullOrWhiteSpace(identityId))
+            return new List<Error> { AuthErrors.MissingSubject }.ToProblem();
+
+        var result = await sender.Send(new GetCredentialsQueryRequest { IdentityId = identityId }, ct);
+        return result.Match(
+            creds => (IResult)TypedResults.Ok(UserCredentialsResponse.From(creds)),
+            errors => errors.ToProblem());
+    }
+
     private static async Task<IResult> SetPassword(
         SetPasswordRequest request,
         HttpContext httpContext,
@@ -383,6 +437,50 @@ internal static class AuthEndpoints
 
         var result = await sender.Send(
             new SetPasswordCommandRequest { SessionCredential = credential, Password = request.Password },
+            ct);
+
+        return result.Match(
+            _ => (IResult)TypedResults.NoContent(),
+            errors => errors.ToProblem());
+    }
+
+    private static async Task<IResult> RemovePassword(
+        HttpContext httpContext,
+        ISender sender,
+        CancellationToken ct)
+    {
+        var credential = GetAuthenticatedSessionCredential(httpContext);
+        var identityId = httpContext.User.FindFirst("sub")?.Value;
+        if (string.IsNullOrWhiteSpace(credential) || string.IsNullOrWhiteSpace(identityId))
+            return new List<Error> { AuthFlowErrors.InvalidSession }.ToProblem();
+
+        var result = await sender.Send(
+            new RemovePasswordCommandRequest { SessionCredential = credential, IdentityId = identityId },
+            ct);
+
+        return result.Match(
+            _ => (IResult)TypedResults.NoContent(),
+            errors => errors.ToProblem());
+    }
+
+    private static async Task<IResult> RemovePasskey(
+        string credentialId,
+        HttpContext httpContext,
+        ISender sender,
+        CancellationToken ct)
+    {
+        var credential = GetAuthenticatedSessionCredential(httpContext);
+        var identityId = httpContext.User.FindFirst("sub")?.Value;
+        if (string.IsNullOrWhiteSpace(credential) || string.IsNullOrWhiteSpace(identityId))
+            return new List<Error> { AuthFlowErrors.InvalidSession }.ToProblem();
+
+        var result = await sender.Send(
+            new RemovePasskeyCommandRequest
+            {
+                SessionCredential = credential,
+                IdentityId = identityId,
+                CredentialId = credentialId,
+            },
             ct);
 
         return result.Match(

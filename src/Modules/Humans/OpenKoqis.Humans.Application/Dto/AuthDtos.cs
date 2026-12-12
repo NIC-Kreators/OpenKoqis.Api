@@ -17,7 +17,8 @@ public sealed record AuthMethodsDto(
     bool Password,
     bool Passkey,
     bool EmailCode,
-    IReadOnlyList<OidcProviderDto> OidcProviders);
+    IReadOnlyList<OidcProviderDto> OidcProviders,
+    string? RecommendedMethod = null);
 
 /// <summary>
 /// An active session returned by an authentication or invite-acceptance flow.
@@ -42,3 +43,23 @@ public sealed record EmailCodeChallengeDto(string FlowId);
 /// Redirect details returned when starting an external OIDC browser sign-in flow.
 /// </summary>
 public sealed record OidcStartDto(Uri RedirectUrl, string StateId, IReadOnlyList<string> SetCookieHeaders);
+
+/// <summary>
+/// A registered passkey attached to a user's identity.
+/// </summary>
+public sealed record PasskeyInfoDto(string Id, string DisplayName, DateTimeOffset? AddedAt);
+
+/// <summary>
+/// A linked external OIDC provider attached to a user's identity.
+/// </summary>
+public sealed record LinkedOidcProviderDto(string Provider, string Subject);
+
+/// <summary>
+/// Summary of the sign-in credentials currently configured for a user, along with lockout-safe removal flags.
+/// </summary>
+public sealed record UserCredentialsDto(
+    bool HasPassword,
+    IReadOnlyList<PasskeyInfoDto> Passkeys,
+    IReadOnlyList<LinkedOidcProviderDto> OidcProviders,
+    bool CanRemovePassword,
+    bool CanRemovePasskey);

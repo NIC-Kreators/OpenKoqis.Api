@@ -22,6 +22,12 @@ public static class AuthFlowErrors
 
     public static Error OidcStateInvalid => Error.Validation(code: "AuthFlow.OidcStateInvalid");
 
+    public static Error ReauthenticationRequired => Error.Forbidden(code: "AuthFlow.ReauthenticationRequired");
+
+    public static Error CannotRemoveLastCredential => Error.Conflict(code: "AuthFlow.CannotRemoveLastCredential");
+
+    public static Error CredentialNotFound => Error.NotFound(code: "AuthFlow.CredentialNotFound");
+
     public static Error FlowRejected(string reason) => Error.Validation(
         code: "AuthFlow.FlowRejected",
         metadata: new Dictionary<string, object> { [ReasonMetadataKey] = reason });
