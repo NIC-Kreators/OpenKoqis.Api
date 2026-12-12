@@ -28,6 +28,7 @@ builder.Services.AddSharedInfrastructure(builder.Configuration);
 builder.Services.AddSharedHttpApiSettings();
 builder.Services.AddHumans(builder.Configuration);
 
+builder.Services.AddOpenKoqisCors(builder.Configuration);
 builder.Services.AddControllers();
 builder.Services.AddOpenKoqisOpenApi();
 builder.Services.AddMediator(cfg => cfg.ServiceLifetime = ServiceLifetime.Scoped);
@@ -39,6 +40,7 @@ app.MapDefaultEndpoints();
 
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
+app.UseCors();
 
 app.UseRequestLocalization();
 app.UseAuthentication();
