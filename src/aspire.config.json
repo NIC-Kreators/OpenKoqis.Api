@@ -1,5 +1,8 @@
 {
   "appHost": {
-    "path": "OpenKoqis.Api.AppHost/OpenKoqis.Api.AppHost.csproj"
+    "path": "Host/OpenKoqis.AppHost/OpenKoqis.AppHost.csproj"
+  },
+  "sdk": {
+    "version": "17.0.1"
   }
 }

@@ -5,6 +5,9 @@ riderModule.iml
 /_ReSharper.Caches/
 .idea
 .vs
+*.DotSettings.user
+*.user
+*.suo
 .env
 docker-compose.env
 mosquitto.db
@@ -16,3 +19,6 @@ mosquitto.db
 # OS Specific "rubbish" files
 desktop.ini
 .DS_Store
+
+# Runtime logs
+*.log
