@@ -1,0 +1,119 @@
+version: v1.3.1
+
+dsn: memory
+
+serve:
+  public:
+    base_url: http://localhost:8080/
+    cors:
+      enabled: false
+  admin:
+    base_url: http://127.0.0.1:4434/
+
+selfservice:
+  default_browser_return_url: http://localhost:8080/
+  allowed_return_urls:
+    - http://localhost:8080
+    - http://localhost:8080/
+    - http://localhost:8080/api/v1/auth/oidc/complete
+
+  methods:
+    password:
+      enabled: false
+    passkey:
+      enabled: true
+      config:
+        rp:
+          display_name: OpenKoqis
+          id: localhost
+          origins:
+            - http://localhost:3000
+            - http://localhost:8080
+            - http://localhost:5173
+    code:
+      enabled: true
+      passwordless_enabled: false
+      config:
+        lifespan: 15m
+    oidc:
+      enabled: true
+      config:
+        providers:
+          - id: telegram
+            provider: generic
+            label: Telegram
+            issuer_url: https://oauth.telegram.org
+            client_id: dev-telegram-client-id
+            client_secret: dev-telegram-client-secret
+            mapper_url: file:///etc/config/kratos/oidc.telegram.jsonnet
+            scope:
+              - openid
+              - profile
+            pkce: auto
+    link:
+      enabled: false
+    totp:
+      enabled: false
+    lookup_secret:
+      enabled: false
+    webauthn:
+      enabled: false
+
+  flows:
+    error:
+      ui_url: http://localhost:8080/auth/error
+    settings:
+      ui_url: http://localhost:8080/auth/settings
+      privileged_session_max_age: 15m
+      required_aal: aal1
+    recovery:
+      enabled: true
+      ui_url: http://localhost:8080/auth/invite
+      use: code
+      lifespan: 24h
+    verification:
+      enabled: false
+    logout:
+      after:
+        default_browser_return_url: http://localhost:8080/
+    login:
+      ui_url: http://localhost:8080/auth/login
+      lifespan: 15m
+    registration:
+      ui_url: http://localhost:8080/auth/register
+      lifespan: 15m
+
+log:
+  level: info
+  format: text
+
+secrets:
+  cookie:
+    - openkoqis-dev-cookie-secret-change-in-production
+  cipher:
+    - 32-LONG-SECRET-NOT-SECURE-AT-ALL
+
+ciphers:
+  algorithm: xchacha20-poly1305
+
+hashers:
+  algorithm: bcrypt
+  bcrypt:
+    cost: 8
+
+identity:
+  default_schema_id: default
+  schemas:
+    - id: default
+      url: file:///etc/config/kratos/identity.schema.json
+
+courier:
+  smtp:
+    connection_uri: smtp://openkoqis-mailpit:1025/?disable_starttls=true
+    from_address: no-reply@openkoqis.local
+    from_name: OpenKoqis
+
+session:
+  lifespan: 1h
+  whoami:
+    required_aal: aal1
