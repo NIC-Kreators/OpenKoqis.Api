@@ -17,6 +17,6 @@ public static class Garnet
         IDistributedApplicationBuilder appBuilder)
         where TDestination : IResourceWithEnvironment
         => resourceBuilder.WithReference(
-            appBuilder.AddGarnet("openkoqis-cache")
+            appBuilder.AddGarnet("openkoqis-cache").WithLifetime(ContainerLifetime.Persistent)
         );
 }

@@ -16,8 +16,13 @@ public static class Postgres
         var postgresPassword = appBuilder.AddParameter("postgres-password", secret: true);
 
         server = appBuilder.AddPostgres("openkoqis-postgres", userName: postgresUsername, password: postgresPassword);
-        var database = server.AddDatabase("openkoqis-relational", databaseName: "openkoqis");
+        var database = server
+            .WithLifetime(ContainerLifetime.Persistent)
+            .WithDataVolume()
+            .AddDatabase("openkoqis-relational", databaseName: "openkoqis");
 
-        return resourceBuilder.WithReference(database).WaitFor(database);
+        return resourceBuilder
+            .WithReference(database)
+            .WaitFor(database);
     }
 }
