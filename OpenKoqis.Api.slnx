@@ -19,6 +19,13 @@
     <Project Path="src/Modules/Humans/Tests/OpenKoqis.Humans.Infrastructure.IntegrationTests/OpenKoqis.Humans.Infrastructure.IntegrationTests.csproj" />
     <Project Path="src/Modules/Humans/Tests/OpenKoqis.Humans.Testing/OpenKoqis.Humans.Testing.csproj" />
   </Folder>
+  <Folder Name="/Modules/Sensorium/">
+    <Project Path="src/Modules/Sensorium/OpenKoqis.Sensorium.Contracts/OpenKoqis.Sensorium.Contracts.csproj" />
+    <Project Path="src/Modules/Sensorium/OpenKoqis.Sensorium.Domain/OpenKoqis.Sensorium.Domain.csproj" />
+  </Folder>
+  <Folder Name="/Modules/Sensorium/Tests/">
+    <Project Path="src/Modules/Sensorium/Tests/OpenKoqis.Sensorium.Domain.UnitTests/OpenKoqis.Sensorium.Domain.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/Shared/">
     <Project Path="src/Shared/OpenKoqis.Shared.Application/OpenKoqis.Shared.Application.csproj" />
     <Project Path="src/Shared/OpenKoqis.Shared.HttpApi/OpenKoqis.Shared.HttpApi.csproj" />
