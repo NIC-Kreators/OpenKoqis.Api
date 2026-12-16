@@ -5,6 +5,12 @@
     <Project Path="src/Host/OpenKoqis.ServiceDefaults/OpenKoqis.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/Modules/" />
+  <Folder Name="/Modules/Demo/">
+    <Project Path="src/Modules/Demo/OpenKoqis.Demo/OpenKoqis.Demo.csproj" />
+  </Folder>
+  <Folder Name="/Modules/Demo/Tests/">
+    <Project Path="src/Modules/Demo/Tests/OpenKoqis.Demo.UnitTests/OpenKoqis.Demo.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/Modules/Humans/">
     <Project Path="src/Modules/Humans/OpenKoqis.Humans.Application/OpenKoqis.Humans.Application.csproj" />
     <Project Path="src/Modules/Humans/OpenKoqis.Humans.Domain/OpenKoqis.Humans.Domain.csproj" />

@@ -1,5 +1,6 @@
 using DotNetEnv.Configuration;
 using Microsoft.AspNetCore.HttpOverrides;
+using OpenKoqis.Demo;
 using OpenKoqis.Humans.HttpApi;
 using OpenKoqis.Server.Extensions;
 using OpenKoqis.Server.Mqtt;
@@ -28,6 +29,7 @@ builder.Services.AddDbContext(builder.Configuration);
 builder.Services.AddSharedInfrastructure(builder.Configuration);
 builder.Services.AddSharedHttpApiSettings();
 builder.Services.AddHumans(builder.Configuration);
+builder.Services.AddDemo(builder.Configuration);
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
@@ -62,5 +64,6 @@ app.AddScalar();
 app.MapApiVersionDiscovery();
 app.MapControllers();
 app.MapHumans();
+app.MapDemo();
 
 app.Run();
