@@ -3,18 +3,24 @@ using ErrorOr;
 namespace OpenKoqis.Sensorium.Domain.Telemetry;
 
 /// <summary>
-/// Validated sensor temperature in degrees Celsius (-50 to 150 °C) owned by Sensorium's domain.
+/// Validated sensor temperature stored canonically in degrees Celsius (-50 to 150 °C) with Fahrenheit conversion
+/// helpers at the boundaries.
 /// </summary>
 public readonly record struct Temperature
 {
-    public const double MinCelsius = -50.0;
-    public const double MaxCelsius = 150.0;
+    public const float MinCelsius = -50f;
+    public const float MaxCelsius = 150f;
 
-    public double Celsius { get; }
+    public float Celsius { get; }
 
-    private Temperature(double celsius) => Celsius = celsius;
+    public float Fahrenheit => (Celsius * (9f / 5f)) + 32f;
 
-    public static ErrorOr<Temperature> Create(double celsius)
+    private Temperature(float celsius) => Celsius = celsius;
+
+    public static ErrorOr<Temperature> FromCelsius(float celsius)
+        => throw new NotImplementedException();
+
+    public static ErrorOr<Temperature> FromFahrenheit(float fahrenheit)
         => throw new NotImplementedException();
 
     public override string ToString() => $"{Celsius:0.##}°C";

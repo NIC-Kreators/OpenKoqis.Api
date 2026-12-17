@@ -35,7 +35,7 @@ public sealed record BinReadingAccepted(
     BinId BinId,
     DeviceId DeviceId,
     byte? FillLevel,
-    double? TemperatureC,
+    float? TemperatureC,
     bool? IsSmokeDetected,
     DateTime GatheredAt,
     string? AdditionalComment,
