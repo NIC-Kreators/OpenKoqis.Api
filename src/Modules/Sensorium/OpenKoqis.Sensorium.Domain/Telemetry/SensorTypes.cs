@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace OpenKoqis.Sensorium.Domain.Telemetry;
 
 /// <summary>
@@ -25,6 +27,7 @@ public enum DeviceAlertKind
 /// <summary>
 /// A validated sensor reading inside Sensorium.
 /// </summary>
+[DebuggerDisplay("Fill={FillLevel}, Temp={Temperature}, Smoke={IsSmokeDetected}, At={GatheredAt:O}")]
 public sealed record SensorReading(
     FillLevel? FillLevel,
     Temperature? Temperature,

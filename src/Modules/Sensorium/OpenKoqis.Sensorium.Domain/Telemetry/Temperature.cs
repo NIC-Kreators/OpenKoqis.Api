@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using ErrorOr;
 
 namespace OpenKoqis.Sensorium.Domain.Telemetry;
@@ -6,6 +7,7 @@ namespace OpenKoqis.Sensorium.Domain.Telemetry;
 /// Validated sensor temperature stored canonically in degrees Celsius (-50 to 150 °C) with Fahrenheit conversion
 /// helpers at the boundaries.
 /// </summary>
+[DebuggerDisplay("{Celsius:0.##}°C ({Fahrenheit:0.##}°F)")]
 public readonly record struct Temperature
 {
     public const float MinCelsius = -50f;

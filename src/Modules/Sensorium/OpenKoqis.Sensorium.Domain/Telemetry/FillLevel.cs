@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using ErrorOr;
 
 namespace OpenKoqis.Sensorium.Domain.Telemetry;
@@ -5,6 +6,7 @@ namespace OpenKoqis.Sensorium.Domain.Telemetry;
 /// <summary>
 /// Validated bin fill level percentage (0–100) owned by Sensorium's domain.
 /// </summary>
+[DebuggerDisplay("{Value}%")]
 public readonly record struct FillLevel
 {
     public const byte MinValue = 0;

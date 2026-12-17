@@ -1,9 +1,12 @@
+using System.Diagnostics;
+
 namespace OpenKoqis.Sensorium.Domain.Filtering;
 
 /// <summary>
 /// Fixed-capacity in-memory ring buffer holding recent accepted fill-level readings for one device.
 /// Lost on restart (costs only warm-up, never persisted data).
 /// </summary>
+[DebuggerDisplay("Count={Count}/{Capacity}, PendingDrop={PendingDrop}")]
 public sealed class ReadingWindow
 {
     public ReadingWindow(int capacity)
