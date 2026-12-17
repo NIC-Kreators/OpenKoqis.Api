@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using ErrorOr;
+using OpenKoqis.Sensorium.Domain.Errors;
 
 namespace OpenKoqis.Sensorium.Domain.Telemetry;
 
@@ -15,15 +16,26 @@ public readonly record struct Temperature
 
     public float Celsius { get; }
 
-    public float Fahrenheit => (Celsius * (9f / 5f)) + 32f;
+    public float Fahrenheit => (Celsius * 9f / 5f) + 32f;
 
     private Temperature(float celsius) => Celsius = celsius;
 
     public static ErrorOr<Temperature> FromCelsius(float celsius)
-        => throw new NotImplementedException();
+    {
+        if (!float.IsFinite(celsius) || celsius is < MinCelsius or > MaxCelsius)
+            return SensoriumErrors.TemperatureOutOfRange(celsius, MinCelsius, MaxCelsius);
+
+        return new Temperature(celsius);
+    }
 
     public static ErrorOr<Temperature> FromFahrenheit(float fahrenheit)
-        => throw new NotImplementedException();
+    {
+        if (!float.IsFinite(fahrenheit))
+            return SensoriumErrors.TemperatureOutOfRange(fahrenheit, MinCelsius, MaxCelsius);
+
+        var celsius = (fahrenheit - 32f) * 5f / 9f;
+        return FromCelsius(celsius);
+    }
 
     public override string ToString() => $"{Celsius:0.##}°C";
 }

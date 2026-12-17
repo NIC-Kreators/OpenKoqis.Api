@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using ErrorOr;
+using OpenKoqis.Sensorium.Domain.Errors;
 
 namespace OpenKoqis.Sensorium.Domain.Telemetry;
 
@@ -17,7 +18,12 @@ public readonly record struct FillLevel
     private FillLevel(byte value) => Value = value;
 
     public static ErrorOr<FillLevel> Create(int value)
-        => throw new NotImplementedException();
+    {
+        if (value is < MinValue or > MaxValue)
+            return SensoriumErrors.FillLevelOutOfRange(value, MinValue, MaxValue);
+
+        return new FillLevel((byte)value);
+    }
 
     public override string ToString() => $"{Value}%";
 }

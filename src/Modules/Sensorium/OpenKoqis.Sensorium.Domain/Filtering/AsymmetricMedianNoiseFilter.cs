@@ -10,9 +10,51 @@ public sealed class AsymmetricMedianNoiseFilter(
     byte spikeTolerance = 20,
     byte cleaningDropThreshold = 25) : INoiseFilter
 {
+    private const int MinWarmUpCount = 3;
+
     public byte SpikeTolerance { get; } = spikeTolerance;
     public byte CleaningDropThreshold { get; } = cleaningDropThreshold;
 
     public NoiseFilterDecision Evaluate(ReadingWindow window, FillLevel candidate)
-        => throw new NotImplementedException();
+    {
+        ArgumentNullException.ThrowIfNull(window);
+
+        if (window.Count < MinWarmUpCount)
+        {
+            window.PendingDrop = null;
+            window.Add(candidate.Value);
+            return NoiseFilterDecision.Accepted;
+        }
+
+        Span<byte> samples = window.Count <= 64
+            ? stackalloc byte[window.Count]
+            : new byte[window.Count];
+        var count = window.CopyTo(samples);
+        var median = AsymmetricHampelNoiseFilter.ComputeMedian(samples[..count]);
+
+        if (median - candidate.Value >= CleaningDropThreshold)
+        {
+            if (window.PendingDrop is { } pending &&
+                Math.Abs(candidate.Value - pending) <= CleaningDropThreshold)
+            {
+                window.Reset();
+                window.Add(pending);
+                window.Add(candidate.Value);
+                return NoiseFilterDecision.AcceptedCleaningDrop;
+            }
+
+            window.PendingDrop = candidate.Value;
+            return NoiseFilterDecision.RejectedSpike;
+        }
+
+        window.PendingDrop = null;
+
+        if (candidate.Value - median > SpikeTolerance)
+        {
+            return NoiseFilterDecision.RejectedSpike;
+        }
+
+        window.Add(candidate.Value);
+        return NoiseFilterDecision.Accepted;
+    }
 }
